@@ -307,11 +307,14 @@ function enhance(d) {
     const circuit = !d.rounds && d.strNote.includes("輪");
     if (d.rounds) {
       const panel = sections.at(-2);
-      panel.querySelector("h2").textContent = "重量訓練 · 3 循環";
+      panel.querySelector("h2").textContent =
+        "重量訓練 · " + d.rounds + " 循環";
       const guide = document.createElement("div");
       guide.className = "circuit";
       guide.innerHTML =
-        '<strong>每輪 7 站，共 3 輪</strong><p>每輪依序做第 1 至 7 站，每站完成標示次數後再換站。點下方輪次可跳到未完成的站。保留配對休息，動作品質下降就減量，不補做。</p><div id="rounds"></div>';
+        "<strong>每輪 7 站，共 " +
+        d.rounds +
+        ' 輪</strong><p>每輪依序做第 1 至 7 站，每站完成標示次數後再換站。點下方輪次可跳到未完成的站。保留配對休息，動作品質下降就減量，不補做。</p><div id="rounds"></div>';
       panel.querySelector(".note").after(guide);
       for (let round = 1; round <= d.rounds; round++) {
         const button = document.createElement("button");
@@ -406,12 +409,30 @@ function enhance(d) {
       const [title, amount] = d.strength[i];
       if (d.rounds)
         el.querySelector("p").textContent =
-          (amount === "3輪"
+          (amount === d.rounds + "輪"
             ? "每輪 1 組"
-            : amount.replace(/^3輪，/, "").replace(/^每側/, "每輪每側")) +
+            : amount.replace(/^\d+輪，/, "").replace(/^每側/, "每輪每側")) +
           "｜" +
           d.strength[i][2];
       clips(el.querySelector("p"), strengthMoves(title));
+      if (d.rounds === 2) {
+        const oldDone = rec("s" + i + "-2"),
+          oldLoad = rec("kg" + i + "-2"),
+          oldRpe = rec("sr" + i + "-2");
+        if (oldDone || oldLoad || oldRpe) {
+          const history = document.createElement("details");
+          history.innerHTML =
+            "<summary>歷史紀錄 · 第 3 輪（不計進度）</summary>";
+          const detail = document.createElement("p");
+          detail.textContent = [
+            oldDone ? "已勾選" : "未勾選",
+            "重量／完成量 " + (oldLoad || "—"),
+            "RPE " + (oldRpe || "—"),
+          ].join(" · ");
+          history.append(detail);
+          el.append(history);
+        }
+      }
       if (circuit) {
         const former = {
           單腳臀橋: "每側10次",
