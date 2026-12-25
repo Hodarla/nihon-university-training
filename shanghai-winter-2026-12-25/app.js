@@ -57,6 +57,34 @@ function check(k) {
     ">"
   );
 }
+// Summarize only same-browser runs. Never infer a 200 m performance from 100 m.
+function referenceRuns(d) {
+  const summary = [];
+  for (const date of ["2026-12-25", "2026-12-28"]) {
+    if (date >= d.date) continue;
+    const row = store?.[date],
+      run = days.find((day) => day.date === date)?.run;
+    if (!row || !run) continue;
+    const times = Array.from({ length: run.reps * run.sets }, (_, i) =>
+      Number(row["run" + i]),
+    ).filter((t) => Number.isFinite(t) && t > 0);
+    if (!times.length) continue;
+    const mean = times.reduce((a, b) => a + b, 0) / times.length;
+    summary.push(
+      date.slice(5).replace("-", "/") +
+        " · " +
+        run.dist +
+        "m 已記 " +
+        times.length +
+        " 趟，平均 " +
+        mean.toFixed(2) +
+        " 秒",
+    );
+  }
+  return summary.length
+    ? "<small>本機實跑參考<br>" + summary.join("<br>") + "</small>"
+    : "";
+}
 function render() {
   let d =
     days.find((x) => x.date === location.hash.slice(1)) || today || days[0];
@@ -86,7 +114,6 @@ function render() {
     "</p><p><strong>今日重點：</strong>" +
     esc(d.goal || "") +
     "</p></section>";
-  h += monitorHTML();
   if (d.level !== "休息") {
     h +=
       '<section class="panel"><h2>課前與熱身</h2><p>' +
@@ -105,7 +132,9 @@ function render() {
         r.reps +
         " × " +
         r.sets +
-        '組</b></div><div class="metric"><small>總量</small><b>' +
+        '組</b></div><div class="metric"><small>' +
+        (d.capacityDay ? "總量上限" : "總量") +
+        "</small><b>" +
         r.dist * r.reps * r.sets +
         'm</b></div><div class="metric"><small>配速</small><b>' +
         esc(r.pace) +
@@ -116,6 +145,11 @@ function render() {
         "｜" +
         esc(r.note) +
         "</p>";
+      if (d.capacityDay) {
+        h +=
+          '<div class="clips"><button data-rest="90">趟間 90 秒</button><button data-rest="300">組間 5 分鐘</button></div>';
+        h += referenceRuns(d);
+      }
       for (let g = 0; g < r.sets; g++) {
         if (r.sets > 1)
           h +=
@@ -125,7 +159,9 @@ function render() {
             r.dist +
             "m × " +
             r.reps +
-            "趟</h3><p><small>本組總量 " +
+            "趟</h3><p><small>" +
+            (d.capacityDay ? "建議每趟 " + esc(r.groupPace?.[g] || r.pace) + " · " : "") +
+            "本組總量 " +
             r.dist * r.reps +
             "m</small></p>";
         for (let j = 0; j < r.reps; j++) {
@@ -216,6 +252,13 @@ function render() {
     esc(rec("notes")) +
     '</textarea></label><p class="note">紀錄只儲存在此瀏覽器，不傳至 GitHub 或雲端；換裝置需自行匯出備份。公開頁面不含私人實測紀錄。</p><button id="export">匯出本機 JSON</button> <button id="print">列印／PDF</button><div class="diary"><label>回看有紀錄的日期<select id="past"></select></label><a href="../">日本大學 A／B 週 · 歷史訓練紀錄 →</a></div></section><div class="savebar"><span id="status">本機紀錄</span><button id="save">儲存紀錄</button></div>';
   $("view").innerHTML = h;
+  all("[data-rest]", $("view")).forEach(
+    (b) =>
+      (b.onclick = () => {
+        if (!end) setTime(Number(b.dataset.rest));
+        $("clock").click();
+      }),
+  );
   $("view")
     .querySelectorAll("[data-k]")
     .forEach((el) =>
@@ -235,7 +278,6 @@ function render() {
         store[d.date][el.dataset.k] =
           el.type === "checkbox" ? el.checked : el.value;
         save();
-        if (el.closest(".wellness")) updateMonitor();
         refreshDates();
         progress();
       }),
@@ -328,13 +370,11 @@ function enhance(d) {
   $("choose").value = d.date;
   $("prev").disabled = d === days[0];
   $("next").disabled = d === days.at(-1);
-  const sections = all(".panel:not(.wellness)", $("view"));
-  const wellness = document.querySelector(".wellness");
+  const sections = all(".panel", $("view"));
   $("steps").replaceChildren();
-  for (const s of [wellness, ...sections]) {
+  for (const s of sections) {
     const b = document.createElement("button");
     b.textContent = {
-      每日運動科學監控: "監控",
       課前與熱身: "熱身",
       跑步主課: "跑步",
       跑跳技術: "跑跳",
@@ -342,7 +382,6 @@ function enhance(d) {
       訓練紀錄: "紀錄",
     }[s.firstChild.textContent];
     b.onclick = () => {
-      if (s === wellness) $("survey").open = true;
       s.scrollIntoView();
     };
     $("steps").append(b);
@@ -564,7 +603,6 @@ function enhance(d) {
     $("export").disabled = true;
     $("warning").hidden = false;
   }
-  updateMonitor();
   progress();
   highlight();
 }
@@ -673,7 +711,7 @@ function dayTimer() {
   setTime(
     current.run?.shoe === "釘鞋"
       ? 360
-      : current.run?.rest === "90秒"
+      : current.capacityDay || current.run?.rest === "90秒"
         ? 90
         : current.drills?.[0][1].includes("90秒")
           ? 90
