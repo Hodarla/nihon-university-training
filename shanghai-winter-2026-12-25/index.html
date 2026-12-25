@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#102439" />
     <link rel="icon" href="data:," />
     <title>上海冬訓｜七項全能訓練日誌</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=20261225r3" />
   </head>
   <body>
     <header>
@@ -75,7 +75,17 @@
         <button onclick="this.closest('dialog').close()">關閉</button>
       </div>
       <small>3D 動作示意 · 未經教練逐項驗證</small>
-      <div id="stage"></div>
+      <div class="studio">
+        <div id="stage"></div>
+        <div id="shoeKey"><span>右腳</span><span>左腳</span></div>
+        <div id="moment"></div>
+      </div>
+      <div id="focusCue"></div>
+      <div
+        id="poses"
+        role="group"
+        aria-label="點選動作階段可暫停在該姿勢"
+      ></div>
       <input type="range" id="seek" aria-label="動作進度" min="0" max="1000" />
       <div class="controls">
         <button id="play">暫停</button><button id="slow">慢速 ½</button
@@ -88,8 +98,8 @@
       <p id="cue"></p>
       <p class="note" id="safe"></p>
     </dialog>
-    <script src="plan.js"></script>
-    <script src="moves.js"></script>
-    <script src="app.js"></script>
+    <script src="plan.js?v=20261225r3"></script>
+    <script src="moves.js?v=20261225r3"></script>
+    <script src="app.js?v=20261225r3"></script>
   </body>
 </html>

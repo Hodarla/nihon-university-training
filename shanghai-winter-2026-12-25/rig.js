@@ -1,3 +1,4 @@
+import { sports, sportPose } from "./athletics.js?v=20261225r3";
 import * as T from "./three.module.min.js";
 const V = (...a) => new T.Vector3(...a),
   add = (p, ...a) => p.clone().add(V(...a)),
@@ -8,12 +9,16 @@ const { sin, cos, PI, sqrt, max, min } = Math,
   wave = (t) => 0.5 - 0.5 * cos(2 * PI * t);
 const scene = new T.Scene(),
   camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.01, 50);
-scene.background = new T.Color(0x10263c);
+scene.background = new T.Color(0x102337);
 scene.add(new T.HemisphereLight(0xf9ffff, 0xb2c9ed, 1.8));
 let key = new T.DirectionalLight(0xfff3df, 2.1);
 key.position.set(3, 6, 4);
 scene.add(key);
-const grid = new T.GridHelper(12, 30, 0x467086, 0x28475d);
+const rim = new T.DirectionalLight(0xa5eaff, 1.65);
+rim.position.set(-3, 3, -4);
+scene.add(rim);
+scene.fog = new T.Fog(0x102337, 6.2, 10.5);
+const grid = new T.GridHelper(12, 30, 0x36516b, 0x223b50);
 scene.add(grid);
 let renderer,
   host,
@@ -75,13 +80,20 @@ function joint(a, b, pole, len) {
 }
 function bar(p, light = false) {
   rod(add(p, -0.88, 0, 0), add(p, 0.88, 0, 0), 0.023, steel);
-  for (const s of [-1, 1])
+  for (const s of [-1, 1]) {
+    const radius = light ? 0.103 : 0.19;
+    rod(add(p, 0.545 * s, 0, 0), add(p, 0.592 * s, 0, 0), 0.044, steel);
+    rod(add(p, 0.607 * s, 0, 0), add(p, 0.717 * s, 0, 0), radius, 0xd9532d);
     rod(
-      add(p, 0.61 * s, 0, 0),
-      add(p, 0.71 * s, 0, 0),
-      light ? 0.095 : 0.19,
+      add(p, 0.718 * s, 0, 0),
+      add(p, 0.726 * s, 0, 0),
+      radius * 0.84,
       orange,
     );
+    rod(add(p, 0.726 * s, 0, 0), add(p, 0.741 * s, 0, 0), 0.05, navy);
+    rod(add(p, 0.741 * s, 0, 0), add(p, 0.775 * s, 0, 0), 0.034, steel);
+    rod(add(p, 0.61 * s, 0, 0), add(p, 0.71 * s, 0, 0), radius + 0.001, orange);
+  }
 }
 function bench(z, h = 0.4, d = 0.5, w = 0.92, x = 0) {
   block(x, h / 2, z, w, h, d, blue);
@@ -102,16 +114,382 @@ export function mount(el) {
   }
   host.replaceChildren(renderer.domElement);
 }
-const runs =
-  "jog skip bound straight knees switchRun accel returnRun tempo sprint quick mini three two hurdle approach high".split(
-    " ",
+// Reusable swept profiles keep the joint centres independent of the surface.
+const skin = 0xde946b,
+  skinLight = 0xf2b58b,
+  hair = 0x261d29,
+  kit = 0x087e85,
+  trim = 0x60e6ce,
+  shorts = 0x1d3554,
+  sole = 0xe9f3ff,
+  ink = 0x172035;
+function profile(points) {
+  return new T.LatheGeometry(
+    points.map(([x, y]) => new T.Vector2(x, y)),
+    20,
   );
+}
+const torsoShape = profile([
+  [0.01, -0.03],
+  [0.15, 0],
+  [0.168, 0.09],
+  [0.137, 0.34],
+  [0.145, 0.49],
+  [0.17, 0.66],
+  [0.188, 0.82],
+  [0.191, 0.92],
+  [0.168, 0.985],
+  [0.079, 1.065],
+  [0, 1.07],
+]);
+const thighShape = profile([
+  [0, 0.18],
+  [0.084, 0.2],
+  [0.096, 0.25],
+  [0.096, 0.28],
+  [0.082, 0.57],
+  [0.064, 0.86],
+  [0.06, 1],
+  [0, 1.04],
+]);
+const shinShape = profile([
+  [0, -0.05],
+  [0.059, 0],
+  [0.064, 0.22],
+  [0.058, 0.42],
+  [0.039, 0.72],
+  [0.034, 1],
+  [0, 1.04],
+]);
+const armShape = profile([
+  [0, -0.08],
+  [0.064, 0],
+  [0.062, 0.24],
+  [0.049, 0.58],
+  [0.038, 0.94],
+  [0.036, 1],
+  [0, 1.05],
+]);
+const foreShape = profile([
+  [0, -0.04],
+  [0.038, 0],
+  [0.045, 0.22],
+  [0.038, 0.53],
+  [0.028, 0.98],
+  [0, 1.03],
+]);
+const legging = profile([
+  [0, -0.29],
+  [0.087, -0.2],
+  [0.101, 0],
+  [0.101, 0.3],
+  [0.098, 0.64],
+  [0.093, 1],
+  [0, 1.01],
+]);
+function sweep(g, p, q, c, side = null, w = 1, d = 1) {
+  const y = q.clone().sub(p),
+    dim = y.length();
+  y.normalize();
+  const m = mesh(g, c, p, w, dim, d);
+  if (side) {
+    const z = side.clone().cross(y).normalize(),
+      x = y.clone().cross(z);
+    m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
+  } else m.quaternion.setFromUnitVectors(up, y);
+  return m;
+}
+function capsule(p, q, r, c, stretch = 1) {
+  const m = rod(p, q, r, c, ball, r * stretch);
+  m.scale.y *= 0.5;
+  return m;
+}
+function oriented(p, side, axis, w, h, d, c) {
+  const m = mesh(ball, c, p, w, h, d),
+    front = side.clone().cross(axis).normalize();
+  m.quaternion.setFromRotationMatrix(
+    new T.Matrix4().makeBasis(axis.clone().cross(front), axis, front),
+  );
+  return m;
+}
+function athlete(hip, shoulder, across, pelvic, face, headAxis) {
+  const spine = shoulder.clone().sub(hip).normalize();
+  const local = (p, x, y, z) =>
+    p
+      .clone()
+      .addScaledVector(across, x)
+      .addScaledVector(headAxis, y)
+      .addScaledVector(face, z);
+  const neck = local(shoulder, 0, 0.142, 0),
+    head = local(shoulder, 0, 0.224, 0.012);
+  rod(shoulder, neck, 0.056, skin);
+  sweep(torsoShape, hip, shoulder, kit, across, 1, 0.696);
+  oriented(hip, pelvic, spine, 0.189, 0.125, 0.13, shorts);
+  const belt = hip.clone().addScaledVector(spine, 0.061);
+  oriented(belt, pelvic, spine, 0.174, 0.039, 0.121, ink);
+  const chest = mix(hip, shoulder, 0.79),
+    forward = across.clone().cross(spine).normalize();
+  for (const s of [-1, 1]) {
+    const top = shoulder.clone().addScaledVector(across, s * 0.17),
+      waist = mix(hip, shoulder, 0.2).addScaledVector(across, s * 0.137);
+    capsule(
+      top.clone().addScaledVector(forward, 0.026),
+      waist.clone().addScaledVector(forward, 0.041),
+      0.018,
+      trim,
+    );
+    const upper = top.clone().addScaledVector(forward, 0.067),
+      lower = chest.clone().addScaledVector(forward, 0.133);
+    const mid = mix(upper, lower, 0.5).addScaledVector(forward, 0.025);
+    rod(upper, mid, 0.007, trim);
+    rod(mid, lower, 0.007, trim);
+  }
+  oriented(
+    shoulder.clone().addScaledVector(spine, 0.024),
+    across,
+    spine,
+    0.092,
+    0.018,
+    0.079,
+    trim,
+  );
+  oriented(head, across, headAxis, 0.093, 0.122, 0.104, skinLight);
+  oriented(
+    local(head, 0, -0.039, 0.038),
+    across,
+    headAxis,
+    0.077,
+    0.08,
+    0.068,
+    skinLight,
+  );
+  oriented(
+    local(head, 0, 0.038, -0.017),
+    across,
+    headAxis,
+    0.101,
+    0.108,
+    0.105,
+    hair,
+  );
+  oriented(
+    local(head, 0, 0.092, -0.102),
+    across,
+    headAxis,
+    0.069,
+    0.065,
+    0.067,
+    hair,
+  );
+  oriented(
+    local(head, 0, 0.078, -0.075),
+    across,
+    headAxis,
+    0.064,
+    0.045,
+    0.06,
+    trim,
+  );
+  oriented(
+    local(head, 0, -0.024, 0.104),
+    across,
+    headAxis,
+    0.014,
+    0.023,
+    0.016,
+    skin,
+  );
+  for (const s of [-1, 1]) {
+    oriented(
+      local(head, 0.09 * s, -0.02, -0.004),
+      across,
+      headAxis,
+      0.013,
+      0.023,
+      0.014,
+      skin,
+    );
+    oriented(
+      local(head, 0.036 * s, -0.005, 0.097),
+      across,
+      headAxis,
+      0.01,
+      0.006,
+      0.005,
+      ink,
+    );
+  }
+  rod(
+    local(head, -0.018, -0.063, 0.098),
+    local(head, 0.018, -0.063, 0.098),
+    0.003,
+    0x974d44,
+  );
+}
+function limbs(H, K, A, S, E, W, toe, s, grip) {
+  sweep(thighShape, H, K, skin);
+  sweep(legging, H, mix(H, K, 0.43), shorts);
+  rod(mix(H, K, 0.406), mix(H, K, 0.435), 0.094, s < 0 ? trim : blue);
+  dot(K, 0.064, skin);
+  sweep(shinShape, K, A, skin);
+  rod(mix(K, A, 0.74), A, 0.041, white);
+  rod(mix(K, A, 0.74), mix(K, A, 0.799), 0.044, s < 0 ? kit : blue);
+  dot(A, 0.043, white);
+  const f = toe.clone().normalize(),
+    lateral = V(1, 0, 0);
+  if (Math.abs(f.x) > 0.84) lateral.set(0, 0, -1);
+  const vertical = f.clone().cross(lateral).normalize();
+  const shoeCenter = A.clone()
+    .addScaledVector(f, 0.066)
+    .addScaledVector(vertical, -0.019);
+  const side = vertical.clone().cross(f);
+  oriented(
+    shoeCenter,
+    side,
+    vertical,
+    0.055,
+    0.051,
+    0.132,
+    s < 0 ? 0xff672b : 0xffaa3e,
+  );
+  oriented(
+    shoeCenter.clone().addScaledVector(vertical, -0.034),
+    side,
+    vertical,
+    0.057,
+    0.021,
+    0.14,
+    sole,
+  );
+  oriented(
+    A.clone().addScaledVector(f, 0.014),
+    side,
+    vertical,
+    0.054,
+    0.055,
+    0.078,
+    s < 0 ? 0xff672b : 0xffaa3e,
+  );
+  for (let i = 0; i < 3; i++) {
+    const p = shoeCenter
+      .clone()
+      .addScaledVector(vertical, 0.045)
+      .addScaledVector(f, 0.024 * i);
+    rod(
+      p.clone().addScaledVector(side, -0.033),
+      p.clone().addScaledVector(side, 0.033),
+      0.004,
+      white,
+    );
+  }
+  dot(S, 0.071, kit);
+  sweep(armShape, S, E, skin);
+  rod(S, mix(S, E, 0.235), 0.067, kit);
+  rod(mix(S, E, 0.21), mix(S, E, 0.245), 0.068, trim);
+  dot(E, 0.039, skin);
+  sweep(foreShape, E, W, skinLight);
+  const fore = W.clone().sub(E).normalize();
+  rod(mix(E, W, 0.78), mix(E, W, 0.88), 0.035, s < 0 ? navy : trim);
+  const palm = W.clone().addScaledVector(fore, grip ? 0 : 0.019);
+  capsule(
+    palm.clone().addScaledVector(fore, -0.058),
+    palm.clone().addScaledVector(fore, 0.059),
+    0.039,
+    skinLight,
+  );
+  dot(add(palm, -s * 0.028, 0.008, 0), 0.019, skin);
+}
+// A graded contact shadow separates airborne feet from planted ones without
+// requiring a shadow map on older mobile GPUs.
+let shadowMap;
+function shadows(hip, shoulder, pose, floor) {
+  if (!shadowMap) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 96;
+    const g = c.getContext("2d"),
+      radial = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+    radial.addColorStop(0, "rgba(0,8,19,.88)");
+    radial.addColorStop(0.55, "rgba(0,8,19,.46)");
+    radial.addColorStop(1, "rgba(0,8,19,0)");
+    g.fillStyle = radial;
+    g.fillRect(0, 0, 96, 96);
+    shadowMap = new T.CanvasTexture(c);
+  }
+  const contact = (p, w, d, index, alpha) => {
+    const matKey = "shadow" + index;
+    materials[matKey] ??= new T.MeshBasicMaterial({
+      map: shadowMap,
+      transparent: true,
+      depthWrite: false,
+    });
+    materials[matKey].opacity = alpha;
+    const m = mesh(shadowPlane, matKey, V(p.x, 0.007, p.z), w, d, 1);
+    m.rotation.x = -PI / 2;
+  };
+  contact(hip, 0.98, floor ? 1.42 : 0.72, 0, 0.48);
+  if (floor) contact(shoulder, 0.94, 0.85, 1, 0.48);
+  pose.forEach(({ A, toe }, i) =>
+    contact(
+      A.clone().addScaledVector(toe, 0.39),
+      0.32 + A.y * 0.15,
+      0.54 + i * 0.001,
+      i + 2,
+      max(0.055, 0.94 - A.y * 2.25),
+    ),
+  );
+}
+const shadowPlane = new T.PlaneGeometry(1, 1);
+const env = {
+  block,
+  rail,
+  bench,
+  lane(distance) {
+    for (const s of [-1, 1]) {
+      block(s * 0.615, 0.002, 0, 0.025, 0.004, 10, 0x7496b1);
+      for (let i = -3; i < 4; i++)
+        block(
+          s * 0.54,
+          0.004,
+          i - (distance % 1),
+          0.105,
+          0.005,
+          0.025,
+          0x6898a8,
+        );
+    }
+  },
+  highBar() {
+    for (const s of [-1, 1])
+      block(s * 1.12, 0.84, 1.02, 0.036, 1.68, 0.036, steel);
+    block(0, 1.39, 1.02, 2.27, 0.029, 0.03, orange);
+    block(0, 0.19, 1.68, 2.48, 0.38, 1.18, blue);
+  },
+  projectile(p, jav, shot, t) {
+    if (jav) {
+      let axis = V(
+        0,
+        0.17 +
+          0.32 * smooth((t - 0.31) / 0.33) -
+          0.21 * smooth((t - 0.65) / 0.35),
+        1,
+      ).normalize();
+      const point = (l) => p.clone().addScaledVector(axis, l);
+      rod(point(-1.22), point(0.93), 0.014, orange);
+      rod(point(0.93), point(1.06), 0.012, white);
+      rod(point(-0.095), point(0.095), 0.022, navy);
+    } else {
+      dot(p, shot ? 0.061 : 0.139, shot ? steel : orange);
+      if (!shot) rod(add(p, 0, -0.009, 0), add(p, 0, 0.009, 0), 0.14, navy);
+    }
+  },
+};
 const floors = "floor bird bug bridge back ytw plank copen rotate push".split(
   " ",
 );
 const wide = "jav over shot chest broad box approach hurdle high".split(" ");
-export function frame(id, t, angle) {
+export function frame(id, t, angle, measureOnly = false) {
   idx = 0;
+  const audit = [];
   const is = (...ids) => ids.includes(id),
     q = wave(t),
     u = t * 2 * PI,
@@ -121,93 +499,18 @@ export function frame(id, t, angle) {
     lean = 0,
     yaw = 0,
     shoulder,
-    head,
     gear,
     ballPos,
-    flight = 0,
-    shoeDir = 1,
     face = V(0, 0, 1),
     across = V(1, 0, 0),
     center = V(0, 0.96, 0),
     extent = 2.34;
   const settle = smooth(t / 0.23) * (1 - smooth((t - 0.81) / 0.19));
-  let kind = id,
-    phase = u,
-    amp = 0.85,
-    lift = 0.3,
-    reach = 0;
-  if (runs.includes(id)) {
-    if (is("switchRun")) {
-      kind = ["straight", "quick", "knees"][min(2, Math.floor(t * 3))];
-      phase = u * 3;
-    }
-    const accel = is("accel", "approach");
-    if (accel) {
-      phase = u * (1.4 + t);
-      lean = 0.37 - 0.29 * t;
-      amp = 0.5 + 0.65 * t;
-    } else lean = is("sprint") ? 0.17 : 0.08;
-    if (is("returnRun")) {
-      phase = u * 2;
-      amp = 0.94 - 0.56 * smooth((t - 0.6) / 0.4);
-      lift = 0.34;
-      block(0, 0.01, 1.4 - t * 2.8, 1.4, 0.02, 0.07, white);
-    }
-    if (is("sprint")) {
-      amp = 1.14;
-      lift = 0.43;
-    }
-    if (is("three", "two", "mini", "hurdle")) {
-      const count = is("three") ? 3 : is("two") ? 2 : is("mini") ? 4 : 1;
-      phase = PI * (count * t - 0.5 * count + 0.5);
-      const period = is("mini") ? 0.25 : 1,
-        delta = ((t - 0.5 + period * 1.5) % period) - period * 0.5;
-      reach =
-        max(
-          0,
-          cos(
-            (clamp(
-              Math.abs(delta) /
-                (is("mini") ? 0.12 : is("hurdle") ? 0.41 : 0.23),
-            ) *
-              PI) /
-              2,
-          ),
-        ) ** 2;
-      const z = -delta * (is("mini") ? 4.8 : 4);
-      rail(z, is("hurdle") ? 0.72 : is("mini") ? 0.18 : 0.28);
-      if (is("mini")) {
-        rail(z - 1.2, 0.18);
-        rail(z + 1.2, 0.18);
-      }
-      flight = reach * (is("hurdle") ? 0.38 : is("two") ? 0.27 : 0.12);
-      lean += reach * (is("hurdle") ? 0.42 : 0.08);
-    }
-    if (is("high")) {
-      flight = 0.46 * sin(PI * clamp((t - 0.29) / 0.7));
-      hip.z = 0.54 * t - 0.25;
-      rail(0.68, 1.23, 0.72);
-      block(0.72, 0.22, 1.25, 1.8, 0.44, 0.9);
-      phase = (PI / 2) * smooth(t / 0.44);
-      extent = 2.9;
-    }
-    if (is("approach")) block(0, 0.01, 1.4 - t * 1.85, 1, 0.02, 0.18, white);
-    if (is("bound")) flight = 0.19 * Math.abs(cos(phase)) ** 2;
-    if (kind === "quick") {
-      amp = 0.36;
-      lift = 0.11;
-      phase *= 2;
-    }
-    if (kind === "jog") {
-      amp = 0.6;
-      lift = 0.19;
-    }
-    if (kind === "knees" || kind === "skip") {
-      lift = 0.46;
-      amp = 1.05;
-    }
-    if (kind === "skip") flight = 0.11 * wave(4 * t);
-    hip.y += flight + 0.04 * sin(phase) ** 2;
+  const motion = sports.includes(id) ? sportPose(id, t, env) : null;
+  if (motion) {
+    hip = motion.hip;
+    lean = motion.lean;
+    yaw = motion.yaw;
   } else if (is("dead", "rdl", "snap", "single", "row", "fastrow", "pull")) {
     const hinge = is("row", "fastrow")
       ? 1
@@ -218,18 +521,24 @@ export function frame(id, t, angle) {
           : q;
     lean = hinge * (is("single") ? 1.28 : is("dead") ? 0.95 : 1.05);
     hip.z = -hinge * (is("single") ? 0.14 : 0.27);
-    hip.y -= hinge * (is("dead") ? 0.34 : 0.12);
+    hip.y -= hinge * (is("dead") ? 0.419 : is("single") ? 0.071 : 0.12);
+    if (is("single")) hip.x = 0.093 * hinge;
     if (is("dead", "rdl", "row", "fastrow", "pull")) {
       const pull = is("row") ? q : is("fastrow") ? fast : 0;
+      // Fixed grip width; the bar hangs under the shoulder and clears the shin.
+      const z = 0.12 + 0.058 * hinge - 0.123 * pull;
+      const dz = z - (hip.z + 0.52 * sin(lean)),
+        armDrop = sqrt(0.649 ** 2 - 0.091 ** 2 - dz ** 2);
+      const highPull =
+        smooth((t - 0.115) / 0.165) * (1 - smooth((t - 0.41) / 0.465));
       gear = V(
         0,
         hip.y +
-          0.5 * cos(lean) -
-          0.65 -
-          (is("dead") ? 0.06 * hinge : 0) +
-          0.36 * pull +
-          (is("pull") ? 0.61 * fast : 0),
-        0.14 + 0.07 * hinge - 0.15 * pull,
+          0.52 * cos(lean) -
+          armDrop +
+          0.32 * pull +
+          (is("pull") ? 0.51 * highPull : 0),
+        z,
       );
     }
   } else if (
@@ -246,7 +555,8 @@ export function frame(id, t, angle) {
   ) {
     const split = is("split", "barSplit", "bulgarian", "hold");
     const f = is("hold") ? settle : is("press") ? wave(min(1, t * 2.6)) : q;
-    hip.y -= f * (is("press") ? 0.13 : split ? 0.27 : 0.37);
+    hip.y -=
+      (split ? 0.065 : 0) + f * (is("press") ? 0.13 : split ? 0.235 : 0.37);
     hip.z = -f * (split ? 0.035 : 0.18);
     lean = f * (is("squat") ? 0.57 : is("front") ? 0.32 : 0.16);
     if (is("bulgarian")) bench(-0.55, 0.34, 0.36);
@@ -257,44 +567,29 @@ export function frame(id, t, angle) {
     }
   } else if (is("plate", "lunge", "shift", "side", "cross")) {
     hip.x = is("shift")
-      ? 0.25 * sin(u)
+      ? 0.206 * sin(u)
       : is("side", "cross")
-        ? 1.04 * (q - 0.5)
-        : 0.4 * q;
-    hip.y -= is("side", "cross") ? 0.09 : is("shift") ? 0.11 : 0.14 + 0.18 * q;
+        ? 0.76 * (q - 0.5)
+        : 0.32 * q;
+    hip.y -= is("side", "cross")
+      ? 0.112 + 0.038 * sin(2 * u) ** 2
+      : is("shift")
+        ? 0.103 + 0.058 * sin(u) ** 2
+        : 0.119 + 0.254 * q;
     lean = is("shift") ? 0.04 : 0.24 * q;
   } else if (is("calf", "raise")) hip.y += 0.105 * (is("calf") ? settle : q);
-  else if (is("box", "broad", "cmj", "shrug", "pogo")) {
-    const air = clamp((t - 0.29) / 0.4),
-      dip = wave(min(1, t / 0.32)) + wave(clamp((t - 0.63) / 0.34));
-    flight =
-      sin(air * PI) *
-      (is("pogo") ? 0.105 : is("cmj") ? 0.19 : is("box") ? 0.51 : 0.32);
-    if (is("box")) {
-      bench(0.54, 0.36, 0.72);
-      flight += 0.36 * smooth(air);
-      hip.z = -0.43 + air * 0.96;
-    }
-    if (is("broad")) hip.z = -0.65 + air * 1.3;
-    hip.y += flight - dip * (is("pogo") ? 0.035 : 0.24);
-    lean = 0.49 * dip * (is("pogo") ? 0.1 : 1);
-    hip.z -= lean * 0.25;
-  } else if (is("wall", "drive")) {
-    lean = is("wall") ? 0.31 + 0.08 * q : 0.52;
+  else if (is("wall", "drive")) {
+    lean = is("wall") ? 0.267 + 0.125 * q : 0.41 + 0.092 * settle;
     hip.z = 0.28;
-    hip.y = is("drive") ? 0.82 : 0.91;
+    hip.y = is("drive") ? 0.79 + 0.03 * settle : 0.91;
     for (const i of [-1, 1]) block(0.53 * i, 1, 1.09, 0.03, 2, 0.03, steel);
     for (const y of [0.04, 0.6, 1.35, 1.94])
       block(0, y, 1.09, 1.09, 0.026, 0.026, blue);
-  } else if (is("jav", "shot", "over", "chest", "twist")) {
-    yaw = is("twist")
-      ? -0.74 + 1.48 * q
-      : is("jav", "shot")
-        ? -0.91 * (1 - fastThrow(t)) + 0.12
-        : 0;
-    hip.y -= 0.14 * (1 - fastThrow(t)) * (is("twist") ? 0 : 1);
-    hip.z = 0.12 * fastThrow(t);
+  } else if (is("twist")) {
+    yaw = -0.74 + 1.48 * q;
   }
+  if (is("swing", "hip", "ankle", "balance"))
+    hip.x = 0.101 * (is("balance") ? settle : 1);
   shoulder = add(hip, 0, 0.52 * cos(lean), 0.52 * sin(lean));
   across.set(cos(yaw), 0, -sin(yaw));
   face.set(sin(yaw), 0, cos(yaw));
@@ -302,53 +597,26 @@ export function frame(id, t, angle) {
     gear = add(
       shoulder,
       0,
-      0.045 + (is("press") ? 0.59 * fastThrow(t) : 0),
-      is("squat", "barSplit") ? -0.105 : 0.135,
+      0.045 + (is("press") ? 0.586 * pressHeight(t) : 0),
+      is("squat", "barSplit")
+        ? -0.105
+        : is("press")
+          ? 0.145 + 0.087 * sin(PI * pressHeight(t)) - 0.118 * pressHeight(t)
+          : 0.135,
     );
   if (is("plate")) ballPos = add(shoulder, 0, -0.14, 0.24);
   if (is("twist"))
-    ballPos = add(hip, 0.43 * sin(yaw), 0.03 + 0.63 * q, 0.42 * cos(yaw));
-  if (is("chest", "over", "shot", "jav")) {
-    const f = fastThrow(t),
-      after = clamp((t - 0.61) / 0.39);
-    ballPos = is("chest")
-      ? add(shoulder, 0, -0.1 + 0.17 * f, 0.22 + 0.46 * f)
-      : is("over")
-        ? add(shoulder, 0, 0.61 - 0.2 * f, -0.18 + 0.72 * f)
-        : is("shot")
-          ? add(shoulder, -0.16, 0.07 + 0.36 * f, 0.1 + 0.47 * f)
-          : add(shoulder, -0.24, 0.05 + 0.36 * f, -0.65 + 1.16 * f);
-    if (is("jav")) {
-      ballPos.x = -0.24;
-      ballPos.z += 0.32 * (1 - f);
-    }
-    const projectile = add(
-      ballPos,
-      0,
-      after * 0.65 - 0.69 * after ** 2,
-      after * 1.5,
-    );
-    if (is("jav")) {
-      rod(
-        add(projectile, 0, -0.21, -1.18),
-        add(projectile, 0, 0.21, 1.18),
-        0.019,
-        orange,
-      );
-      dot(projectile, 0.04, white);
-      extent = 3.5;
-    } else dot(projectile, is("shot") ? 0.063 : 0.14, orange);
-  }
+    ballPos = add(hip, 0.343 * sin(yaw), 0.112 + 0.558 * q, 0.343 * cos(yaw));
   if (floor) {
     center.y = 0.51;
     extent = 2.36;
     if (is("floor", "bug", "bridge")) {
-      const a = is("bridge") ? 0.35 * q : 0;
+      const a = is("bridge") ? 0.261 * q : 0;
       hip.set(0, 0.125 + a, 0);
       shoulder.set(0, 0.135, -sqrt(0.52 ** 2 - a * a));
       face.set(0, 1, 0);
-      shoeDir = 1;
-      if (is("floor")) gear = add(shoulder, 0, 0.31 + 0.33 * q, 0.07);
+
+      if (is("floor")) gear = add(shoulder, 0, 0.236 + 0.375 * q, 0.13);
     } else if (is("bird", "push", "back", "ytw")) {
       hip.set(0, is("bird") ? 0.53 : is("push") ? 0.54 - 0.14 * q : 0.13, 0);
       shoulder.set(
@@ -361,48 +629,70 @@ export function frame(id, t, angle) {
         0.5,
       );
       face.set(0, -1, 0);
-      shoeDir = -1;
-      if (is("push")) bench(0.62, 0.33, 0.46);
+
+      if (is("push")) {
+        const a = 0.621 - 0.247 * q;
+        hip.set(0, 0.075 + 0.889 * sin(a), -0.76 + 0.889 * cos(a));
+        shoulder.set(0, 0.075 + 1.409 * sin(a), -0.76 + 1.409 * cos(a));
+        bench(0.55, 0.33, 0.47);
+      }
+      if (is("bird")) {
+        hip.y = 0.517;
+        shoulder.set(0, 0.668, 0.497);
+      }
     } else {
-      const roll = is("rotate") ? q * 1.32 : 0;
+      const roll = is("rotate") ? q * 1.04 : 0;
       hip.set(
         0,
         is("copen")
-          ? 0.51 - 0.19 * (1 - settle)
-          : 0.34 - (is("plank") ? 0.19 * (1 - settle) : 0),
+          ? 0.568 - 0.148 * (1 - settle)
+          : 0.393 - (is("plank") ? 0.067 * (1 - settle) : 0),
         0,
       );
-      shoulder.set(0, 0.47, 0.51);
+      shoulder.set(0.195 * sin(roll), 0.065 + 0.325 + 0.195 * cos(roll), 0.51);
+      hip.z =
+        shoulder.z -
+        sqrt(0.52 ** 2 - shoulder.x ** 2 - (shoulder.y - hip.y) ** 2);
       across.set(sin(roll), cos(roll), 0);
       face.set(cos(roll), -sin(roll), 0);
-      if (is("copen")) bench(-0.45, 0.54, 0.26, 0.52);
+      if (is("copen")) {
+        block(0, 0.56, -0.43, 0.73, 0.054, 0.255, mint);
+        for (const side of [-1, 1]) {
+          block(side * 0.315, 0.268, -0.43, 0.045, 0.532, 0.18, blue);
+          block(side * 0.315, 0.021, -0.43, 0.072, 0.042, 0.34, steel);
+        }
+      }
     }
   }
-  head = shoulder
-    .clone()
-    .addScaledVector(shoulder.clone().sub(hip).normalize(), 0.235);
-  rod(hip, shoulder, 0.125, blue, ball, 0.18);
-  dot(hip, 0.174, navy, 0.123, 0.133);
-  rod(shoulder, head, 0.069, steel);
-  dot(head, 0.119, white, 0.144, 0.124);
-  dot(head.clone().addScaledVector(face, 0.105), 0.066, navy, 0.046, 0.066);
-  rod(
-    shoulder.clone().addScaledVector(across, -0.19),
-    shoulder.clone().addScaledVector(across, 0.19),
-    0.092,
-    mint,
-  );
+  const pelvic =
+    floor && is("plank", "rotate", "copen")
+      ? up
+      : V(cos(motion?.pelvis || 0), 0, -sin(motion?.pelvis || 0));
+  const headAxis = shoulder.clone().sub(hip).normalize();
+  if (is("bridge")) headAxis.set(0, 0, -1);
+  if (!floor) {
+    headAxis
+      .lerp(
+        up,
+        is("dead", "single", "rdl", "row", "fastrow", "snap") ? 0.15 : 0.48,
+      )
+      .normalize();
+    face = across.clone().cross(headAxis).normalize();
+  } else {
+    face = across.clone().cross(headAxis).normalize();
+  }
+  athlete(hip, shoulder, across, pelvic, face, headAxis);
   if (gear) bar(gear, is("fastrow", "pull"));
   if (is("plate", "twist"))
-    rod(add(ballPos, 0, 0, -0.03), add(ballPos, 0, 0, 0.03), 0.174, orange);
+    rod(
+      ballPos.clone().addScaledVector(face, -0.03),
+      ballPos.clone().addScaledVector(face, 0.03),
+      0.174,
+      orange,
+    );
   for (const s of [-1, 1]) {
     const R = s < 0,
-      H = hip
-        .clone()
-        .addScaledVector(
-          floor && is("plank", "rotate", "copen") ? up : V(1, 0, 0),
-          s * 0.105,
-        ),
+      H = hip.clone().addScaledVector(pelvic, s * 0.105),
       S = shoulder.clone().addScaledVector(across, s * 0.195);
     let A = V(0.15 * s, 0.075, 0),
       K,
@@ -411,104 +701,48 @@ export function frame(id, t, angle) {
       toe = V(0, 0, 0.17),
       kPole = V(0.08 * s, 0, 1),
       ePole = V(s * 0.35, 0, -1);
-    if (runs.includes(id)) {
-      const cycle = phase + (R ? 0 : PI),
-        swing = sin(cycle),
-        forward = max(0, swing),
-        back = max(0, -swing);
-      let thigh = 0.16 + amp * swing,
-        shin = thigh - (0.5 + 0.98 * max(0, -cos(cycle)) + 0.3 * forward);
-      if (kind === "straight") {
-        thigh = 0.58 * swing;
-        shin = thigh - 0.06;
-      }
-      if (kind === "knees" || kind === "skip") {
-        thigh = 0.04 + 1.46 * forward;
-        shin = -0.28 * back - 0.22;
-      }
-      if (kind === "quick") {
-        thigh = 0.28 * swing;
-        shin = thigh - 0.29;
-      }
-      if (is("hurdle", "two", "three", "mini")) {
-        const lead = R;
-        thigh += ((lead ? 1.51 : 0.65) - thigh) * reach;
-        shin +=
-          ((lead && is("hurdle") ? 1.18 : lead ? 0.06 : -1.4) - shin) * reach;
-      }
-      if (is("high")) {
-        thigh = R ? 1.42 * smooth(t / 0.45) : 0;
-        shin = R ? -0.18 : -0.32;
-      }
-      K = add(H, 0, -0.44 * cos(thigh), 0.44 * sin(thigh));
-      if (is("hurdle") && !R)
-        K = add(
-          H,
-          0.41 * reach,
-          -0.44 * cos(thigh) * (1 - reach),
-          0.44 * sin(thigh),
-        );
-      A = add(K, 0, -0.44 * cos(shin), 0.44 * sin(shin));
-      if (is("hurdle") && !R) A.x -= 0.23 * reach;
-      // 支撐期固定落地高度，擺動期讓腳跟回收，再向前送膝。
-      if (!is("high") && kind !== "straight") {
-        const airK = K,
-          airA = A;
-        const recovery = max(0, cos(cycle));
-        const z = 0.32 * amp * swing - 0.25 * recovery;
-        A.set(
-          H.x,
-          0.075 +
-            flight +
-            lift * recovery ** 1.35 +
-            0.135 * forward ** 3 +
-            0.12 * back ** 3,
-          z,
-        );
-        if (kind === "knees" || kind === "skip") {
-          A.z = 0.31 * forward - 0.08 * back;
-          A.y = 0.075 + flight + 0.44 * forward + 0.07 * recovery;
-        }
-        K = joint(H, A, V(0, 0, 1), 0.445);
-        K = mix(K, airK, reach);
-        A = mix(A, airA, reach);
-      }
-      A.y = max(0.075, A.y);
-      toe.y = -min(0.11, A.y - 0.075) * back;
-      const arm = -swing * 0.91;
-      E = add(S, s * 0.045, -0.32 * cos(arm), 0.32 * sin(arm));
-      W = add(E, 0, 0.305 * sin(arm), 0.305 * cos(arm));
-      if (is("high")) {
-        E = null;
-        W = add(S, s * 0.045, 0.59 * max(0, sin(PI * t)), 0.23);
-      }
+    if (motion) {
+      const limb = motion.limb(s, H, S);
+      A = limb.A;
+      K = limb.K;
+      W = limb.W;
+      E = limb.E;
+      toe = limb.toe;
+      kPole = limb.kPole || kPole;
+      ePole = limb.ePole || ePole;
     } else if (is("cross", "side")) {
       const p = clamp((t < 0.5 ? t : 1 - t) * 2),
         f = R ? smooth(p * 2) : smooth(p * 2 - 1),
         delta = R ? min(1, 2 * p) : max(0, 2 * p - 1);
       A.set(
-        -0.52 + s * 0.16 + 1.04 * f,
+        -0.38 + s * 0.16 + 0.76 * f,
         0.075 + 0.135 * sin(PI * delta),
         is("cross") && R ? 0.26 * (t < 0.5 ? 1 : -1) * sin(PI * p) : 0,
       );
       if (is("side")) {
-        A.x = -0.52 + s * 0.16 + 1.04 * (R ? smooth(p * 2 - 1) : smooth(p * 2));
+        A.x = -0.38 + s * 0.16 + 0.76 * (R ? smooth(p * 2 - 1) : smooth(p * 2));
         A.y = 0.075 + 0.14 * sin(PI * (R ? max(0, 2 * p - 1) : min(1, 2 * p)));
       }
       if (is("cross")) {
-        A.x = -0.52 + s * 0.16 + 1.04 * f;
+        A.x = -0.38 + s * 0.16 + 0.76 * f;
         A.z = R ? 0.29 * (t < 0.5 ? 1 : -1) * sin(PI * p) : 0;
       }
       W = add(S, s * 0.23, -0.32, 0.32);
     } else if (is("shift", "plate", "lunge")) {
-      A.x = s * (is("shift") ? 0.39 : 0.54);
+      A.x = s * (is("shift") ? 0.39 : 0.495);
       W = add(S, -s * 0.11, -0.13, 0.26);
-      kPole.x = s * 0.45;
+      kPole.x = s * 0.34;
+      if (is("lunge", "plate") && R) kPole.set(-0.84, 0.1, 0.13);
+      if (is("plate")) W = add(ballPos, s * 0.149, 0, 0);
     } else if (is("split", "barSplit", "hold", "bulgarian")) {
-      A.z = R ? 0.34 : -0.48;
+      A.z = R ? 0.325 : -0.436;
       if (!R) {
-        A.y = is("bulgarian") ? 0.4 : 0.155;
-        toe.set(0, -0.08, is("bulgarian") ? -0.16 : 0.11);
+        A.y = is("bulgarian") ? 0.423 : 0.177;
+        toe.set(
+          0,
+          is("bulgarian") ? -0.01 : -0.102,
+          is("bulgarian") ? -0.17 : 0.136,
+        );
       }
     } else if (is("step")) {
       if (R) A.set(-0.12, 0.4, 0.35);
@@ -528,68 +762,64 @@ export function frame(id, t, angle) {
         if (is("swing"))
           A = add(H, 0, -0.86 * cos(0.84 * sin(u)), 0.86 * sin(0.84 * sin(u)));
         if (is("hip", "ankle", "balance")) {
+          const bend = is("hip") ? 1.36 : 0.849,
+            open = is("hip") ? q * 1.3 : 0;
           K = add(
             H,
-            -0.39 * sin(q * 1.3) * (is("hip") ? 1 : 0),
-            is("hip") ? -0.09 : -0.29,
-            is("hip") ? 0.42 * cos(q * 1.3) : 0.31,
+            -0.445 * sin(bend) * sin(open),
+            -0.445 * cos(bend),
+            0.445 * sin(bend) * cos(open),
           );
-          A = add(K, 0, -0.43, -0.025);
+          A = add(K, 0, -0.444, -0.0298);
+          toe.set(-0.17 * sin(open), 0, 0.17 * cos(open));
           if (is("ankle")) toe.y = 0.22 * q - 0.11;
         }
       }
-      if (is("balance")) {
+      if (is("balance") && R) {
         K = null;
         A = mix(V(-0.15, 0.075, 0), A, settle);
       }
       if (!is("single")) W = add(S, s * 0.53, -0.31, 0.03);
     } else if (is("wall", "drive")) {
+      if (is("wall")) {
+        S.z = 1.045 - sqrt(0.647 ** 2 - (1.35 - S.y) ** 2);
+        W.set(S.x, 1.35, 1.045);
+        E = mix(S, W, 0.5);
+      }
       if (is("drive")) {
         A.z = R ? 0.58 : -0.18;
-        S.z += 0.025 * settle;
+        S.z += 0.012 * settle;
       }
-      W.set(S.x, 1.35, 1.04);
+      W.set(S.x, 1.35, 1.045);
       ePole.x = s;
-    } else if (is("pogo", "cmj", "box", "broad", "shrug")) {
-      A.y += flight;
-      A.z = is("box", "broad") ? hip.z + lean * 0.25 : 0;
-      if (is("box")) A.y += 0.13 * sin(PI * clamp((t - 0.29) / 0.4));
-      if (is("shrug")) {
-        S.y += flight * 0.25;
-        W.y += flight * 0.25;
-      } else if (!is("pogo")) {
-        const a = 2.14 * sin(PI * clamp((t - 0.19) / 0.71)) - lean * 1.5;
-        W = add(S, 0, -0.63 * cos(a), 0.63 * sin(a));
-      }
-    } else if (is("shot", "jav", "chest", "over", "twist")) {
-      A.z = R ? -0.26 : 0.29;
-      W = is("shot", "jav")
-        ? R
-          ? ballPos
-          : add(S, 0.08, -0.14, 0.51 - 0.52 * fastThrow(t))
-        : add(ballPos, s * 0.14, 0, 0);
+    } else if (is("twist")) {
+      W = ballPos.clone().addScaledVector(across, s * 0.14);
       ePole.set(s, -0.7, -0.5);
     } else if (is("floor", "bug", "bridge")) {
       A.set(s * 0.16, 0.075, 0.65);
       kPole.set(0, 1, 0);
-      toe.set(0, 0.055, 0.16);
-      if (is("bridge") && R) A = add(H, 0, 0.48, 0.68);
-      W = add(S, s * 0.12, -0.06, 0.61);
+      toe.set(0, 0, 0.17);
+      if (is("bridge") && R) {
+        K = add(H, 0, 0.421, 0.144);
+        A = add(K, 0, 0.022, 0.4444);
+        toe.set(0, 0.159, 0.059);
+      }
+      W = add(S, s * 0.15, -0.081, 0.624);
+      ePole.set(s, -0.04, 0);
       if (is("bug")) {
-        const f = wave(t),
-          leg = R ? f : 1 - f,
-          arm = 1 - leg;
+        const leg = R ? wave(min(1, t * 2)) : wave(max(0, t * 2 - 1)),
+          arm = R ? wave(max(0, t * 2 - 1)) : wave(min(1, t * 2));
         K = add(H, 0, 0.44 * cos(leg * 1.22), 0.44 * sin(leg * 1.22));
-        A = add(K, 0, -0.08 * leg, 0.44);
+        A = add(K, 0, -0.44 * sin(0.18 * leg), 0.44 * cos(0.18 * leg));
         W = add(S, 0, 0.64 * cos(arm * 1.41), -0.64 * sin(arm * 1.41));
       }
     } else if (is("bird")) {
       const f = R ? max(0, sin(u)) : max(0, -sin(u)),
         g = R ? max(0, -sin(u)) : max(0, sin(u));
       K = add(H, 0, -0.445 * cos((f * PI) / 2), -0.445 * sin((f * PI) / 2));
-      A = add(K, 0, 0.05, -0.43);
+      A = add(K, 0, 0.016, -0.4447);
       toe.z = -0.17;
-      W = add(S, 0, -0.53 * cos((g * PI) / 2), 0.57 * sin((g * PI) / 2));
+      W = add(S, 0, -0.614 * cos((g * PI) / 2), 0.614 * sin((g * PI) / 2));
       E = mix(S, W, 0.5);
     } else if (is("back", "ytw", "push")) {
       A.set(s * 0.13, 0.075, is("push") ? -0.76 : -0.87);
@@ -597,66 +827,84 @@ export function frame(id, t, angle) {
       kPole.set(0, -1, 0);
       if (is("push")) {
         K = mix(H, A, 0.5);
-        W.set(s * 0.26, 0.38, 0.63);
+        toe.set(0, 0, 0.17);
+        W.set(s * 0.26, 0.39, 0.551);
         ePole.set(s * 0.42, 0, -1);
       }
-      if (is("back")) W = add(S, s * 0.095, -0.035, -0.62);
+      if (is("back")) {
+        W = add(S, s * 0.095, -0.035, -0.636);
+        ePole.set(s, 1, 0);
+      }
       if (is("ytw")) {
         const f = smooth(t * 3 - 0.55),
           g = smooth(t * 3 - 1.6),
           a = 0.58 + f * 0.99 + g * 0.66;
         E = add(S, s * 0.32 * sin(a), 0.025, 0.32 * cos(a));
-        W = add(
-          E,
-          s * 0.31 * sin(a) * (1 - g),
-          0.03,
-          0.31 * (cos(a) * (1 - g) + g),
-        );
+        const b = a * (1 - g) + 0.18 * g;
+        W = add(E, s * 0.318 * sin(b), 0.03, 0.318 * cos(b));
       }
     } else if (is("plank", "rotate", "copen")) {
-      A.set(0, is("copen") ? (R ? 0.23 : 0.68) : R ? 0.072 : 0.2, -0.83);
-      toe.set(0.16, 0, 0);
+      A.set(0, is("copen") ? (R ? 0.281 : 0.654) : R ? 0.075 : 0.2, -0.796);
+      toe.set(0.17, 0, 0);
       kPole.set(1, 0, 0);
+      if (is("copen") && !R) {
+        K = add(H, 0, 0.664 - H.y, -sqrt(0.445 ** 2 - (0.664 - H.y) ** 2));
+        A = add(K, 0, 0, -0.445);
+      }
       if (R) {
-        E = V(0, 0.065, 0.51);
-        W = V(0.31, 0.06, 0.51);
-      } else
-        W = add(
-          S,
-          0.61 * sin(q * 2.3) * (is("rotate") ? 1 : 0),
-          0.61 * cos(is("rotate") ? q * 2.3 : 0),
-          -0.04,
-        );
+        E = V(S.x, 0.065, S.z);
+        W = add(E, 0.325, 0, 0);
+      } else {
+        const turn = is("rotate") ? q * 2.88 : 0;
+        const elbowDir = V(
+          sin(turn),
+          cos(turn),
+          is("rotate") ? -0.35 * q : 0,
+        ).normalize();
+        const foreDir = V(
+          sin(turn + q * (is("rotate") ? 1.43 : 0)),
+          cos(turn + q * (is("rotate") ? 1.43 : 0)),
+          is("rotate") ? -0.75 * q : 0,
+        ).normalize();
+        E = S.clone().addScaledVector(elbowDir, 0.325);
+        W = E.clone().addScaledVector(foreDir, 0.325);
+      }
     }
     if (gear) {
-      W = add(gear, s * (is("floor") ? 0.31 : 0.286), 0, 0);
-      if (is("front")) ePole.set(0.12 * s, -0.15, 1);
+      W = add(gear, s * (is("floor") ? 0.363 : 0.286), 0, 0);
+      if (is("front")) {
+        S.z += 0.121;
+        S.y -= 0.031;
+        W.x = 0.203 * s;
+        ePole.set(s * 0.151, 0.07, 1);
+      }
       if (is("press")) ePole.set(s, -1, 0.28);
       if (is("squat", "barSplit")) ePole.set(s, -1, -0.45);
-      if (is("floor")) ePole.set(s, 0, 0.44);
-      if (is("pull")) ePole.set(s, 1, 0);
+      if (is("floor")) ePole.set(s, -0.44, 0.65);
+      if (is("pull")) ePole.set(s, 0.46, 0);
     }
     K ??= joint(H, A, kPole, 0.445);
     E ??= joint(S, W, ePole, 0.325);
-    rod(H, K, 0.083, blue);
-    rod(K, A, 0.06, white);
-    dot(K, 0.084, mint);
-    dot(A, 0.061, navy);
-    rod(A, A.clone().add(toe), 0.061, orange);
-    dot(A.clone().add(toe), 0.06, orange);
-    rod(S, E, 0.058, mint);
-    rod(E, W, 0.046, white);
-    dot(S, 0.075, mint);
-    dot(E, 0.061, steel);
-    dot(W, 0.061, white);
+    limbs(H, K, A, S, E, W, toe, s, !!gear || !!ballPos);
+    audit.push({ H, K, A, S, E, W, toe });
   }
+  if (measureOnly) return audit;
+  shadows(hip, shoulder, audit, floor);
   for (let i = idx; i < pool.length; i++) pool[i].visible = false;
+  if (is("jav", "shot", "chest", "over")) {
+    extent = 3.18;
+    center.y = 1.26;
+  }
   if (wide.includes(id)) extent = max(extent, 2.85);
   if (is("press", "over", "shrug", "box", "high", "cmj")) center.y = 1.17;
   if (is("press")) extent = 2.8;
   if (is("step")) {
     center.y = 1.14;
     extent = 2.58;
+  }
+  if (is("shrug", "cmj")) {
+    center.y = 1.205;
+    extent = 2.76;
   }
   if (is("box", "high", "over")) {
     center.y = 1.36;
@@ -666,8 +914,12 @@ export function frame(id, t, angle) {
     center.y = 1.06;
     extent = 2.52;
   }
-  if (is("cross", "side")) extent = 2.8;
-  if (is("jav", "shot", "over", "chest")) center.z = 0.36;
+  if (is("cross", "side")) extent = 2.55;
+  if (is("jav", "shot", "over", "chest"))
+    center.z =
+      (is("jav") ? -0.385 : 0.16) +
+      (is("jav") ? 1.245 : 0.59) * smooth((t - 0.37) / 0.63);
+  if (is("jav")) extent = 3.49;
   const w = host.clientWidth,
     h = host.clientHeight,
     aspect = w / h;
@@ -685,7 +937,12 @@ export function frame(id, t, angle) {
   camera.right = scale * aspect;
   camera.top = scale;
   camera.bottom = -scale;
-  const a = [0, PI / 2, PI, is("jav", "shot") ? -0.98 : 0.86][angle],
+  const a = [
+      0,
+      is("jav", "shot", "hurdle") ? -PI / 2 : PI / 2,
+      PI,
+      is("jav", "shot", "hurdle") ? -0.98 : is("high") ? 2.13 : 0.86,
+    ][angle],
     elev = floor ? (is("ytw") ? 1.17 : 0.42) : 0.13;
   camera.position.copy(
     add(center, 6 * sin(a) * cos(elev), 6 * sin(elev), 6 * cos(a) * cos(elev)),
@@ -693,7 +950,8 @@ export function frame(id, t, angle) {
   camera.lookAt(center);
   camera.updateProjectionMatrix();
   renderer.render(scene, camera);
+  return audit;
 }
-function fastThrow(t) {
-  return smooth((t - 0.21) / 0.4);
+function pressHeight(t) {
+  return smooth((t - 0.265) / 0.32) * (1 - smooth((t - 0.683) / 0.31));
 }

@@ -180,7 +180,7 @@ function render() {
               esc(x[2]) +
               "</p>" +
               Array.from(
-                { length: x[1].startsWith("2–3") ? 3 : 2 },
+                { length: d.rounds ?? 2 },
                 (_, j) =>
                   '<div class="record">' +
                   check("s" + i + "-" + j) +
@@ -304,15 +304,57 @@ function enhance(d) {
     s.tab = b;
   }
   if (d.strength) {
-    const circuit = d.strNote.includes("輪");
+    const circuit = !d.rounds && d.strNote.includes("輪");
+    if (d.rounds) {
+      const panel = sections.at(-2);
+      panel.querySelector("h2").textContent = "重量訓練 · 3 循環";
+      const guide = document.createElement("div");
+      guide.className = "circuit";
+      guide.innerHTML =
+        '<strong>每輪 7 站，共 3 輪</strong><p>每輪依序做第 1 至 7 站，每站完成標示次數後再換站。點下方輪次可跳到未完成的站。保留配對休息，動作品質下降就減量，不補做。</p><div id="rounds"></div>';
+      panel.querySelector(".note").after(guide);
+      for (let round = 1; round <= d.rounds; round++) {
+        const button = document.createElement("button");
+        button.onclick = () => {
+          const rows = all('[data-round="' + round + '"]', panel);
+          const row =
+            rows.find((r) => !r.querySelector("input").checked) || rows[0];
+          all(".target").forEach((r) => r.classList.remove("target"));
+          row.classList.add("target");
+          row.closest(".item").scrollIntoView();
+        };
+        $("rounds").append(button);
+      }
+    }
+    if (circuit) {
+      const panel = sections.at(-2);
+      panel.querySelector("h2").textContent = "全身素質 · 核心循環";
+      const guide = document.createElement("div");
+      guide.className = "circuit";
+      guide.innerHTML =
+        "<strong>" +
+        (d.day === "六" ? "抗伸展與轉體控制" : "抗伸展與側向穩定") +
+        "</strong><p>依序完成 " +
+        d.strength.length +
+        " 站，再做第 2 輪。站間可慢走換站，保留完整休息。若前一日疲勞未退，採用原量。腰背拱起或骨盆失穩就結束該組。</p>";
+      panel.querySelector(".note").after(guide);
+      for (const [label, n] of [
+        ["站間 30 秒", 30],
+        ["輪間 2 分", 120],
+      ]) {
+        const b = document.createElement("button");
+        b.textContent = label;
+        b.onclick = () => {
+          if (!end) setTime(n);
+          $("clock").click();
+        };
+        guide.append(b);
+      }
+    }
     sections[0].insertAdjacentHTML(
       "beforeend",
       "<small>勾選每趟跑步、每項技術或每組肌力，底部會更新進度。點時間調整倒數。" +
-        (d.run?.sets === 2 ||
-        d.strength.some((x) => x[1].startsWith("2–3")) ||
-        d === days.at(-1)
-          ? "「＋」另計選做，不必為了達標補做。"
-          : "") +
+        (d.run?.sets === 2 ? "「＋」另計選做，不必為了達標補做。" : "") +
         "</small>",
     );
     if (d.run)
@@ -361,23 +403,48 @@ function enhance(d) {
         clips(el.querySelector("p"), [drills[d.drills[i][0]]]),
       );
     all(".item", sections.at(-2)).forEach((el, i) => {
-      clips(el.querySelector("p"), strengthMoves(d.strength[i][0]));
-      all(".record", el).forEach((row, j) => {
-        if (circuit) {
-          row.dataset.round = j + 1;
-          row.querySelector("[data-k^=kg]").placeholder =
-            "第" + (j + 1) + "輪完成量";
-        }
-        const optional = j === 2 || (d === days.at(-1) && j === 1);
-        if (optional) {
-          row.dataset.extra = "1";
-          row.insertAdjacentHTML(
-            "beforebegin",
-            "<small>第 " + (j + 1) + " 組選做 · 依恢復決定</small>",
+      const [title, amount] = d.strength[i];
+      if (d.rounds)
+        el.querySelector("p").textContent =
+          (amount === "3輪"
+            ? "每輪 1 組"
+            : amount.replace(/^3輪，/, "").replace(/^每側/, "每輪每側")) +
+          "｜" +
+          d.strength[i][2];
+      clips(el.querySelector("p"), strengthMoves(title));
+      if (circuit) {
+        const former = {
+          單腳臀橋: "每側10次",
+          牆面肩胛伏地挺身: "10次",
+          側棒式: "每側30秒",
+          側棒式轉體: "每側8次",
+          死蟲式: d.day === "六" ? "每側10次" : "每側8次",
+        }[title];
+        if (former)
+          el.querySelector("h3").insertAdjacentHTML(
+            "afterend",
+            '<small class="dose">原量 ' +
+              former +
+              "　→　" +
+              amount +
+              "／輪</small>",
           );
+      }
+      all(".record", el).forEach((row, j) => {
+        if (circuit || d.rounds) {
+          row.dataset.round = j + 1;
+          const field = row.querySelector("[data-k^=kg]");
+          field.placeholder = field.ariaLabel =
+            "第" + (j + 1) + (d.rounds ? "輪重量／完成量" : "輪完成量");
+          row.dataset.label = "第 " + (j + 1) + " 輪";
+          row.classList.add("roundRecord");
         }
         row.querySelector("input").ariaLabel =
-          "完成第" + (i + 1) + "站第" + (j + 1) + "組";
+          "完成第" +
+          (i + 1) +
+          "站第" +
+          (j + 1) +
+          (circuit || d.rounds ? "輪" : "組");
       });
     });
     if (d.run?.sets === 2) {
@@ -399,12 +466,18 @@ function progress() {
     base = list.filter((e) => !e.closest("[data-extra]")),
     done = base.filter((e) => e.checked).length,
     extra = list.filter((e) => e.checked).length - done;
-  if (current.strNote?.includes("輪"))
+  if (current.rounds || current.strNote?.includes("輪"))
     base.sort(
       (a, b) =>
         Number(a.closest(".record")?.dataset.round || 0) -
         Number(b.closest(".record")?.dataset.round || 0),
     );
+  if (current.rounds)
+    all("#rounds button").forEach((b, i) => {
+      const count = all('[data-round="' + (i + 1) + '"] input:checked').length;
+      b.textContent = "第 " + (i + 1) + " 輪 · " + count + "/7";
+      b.classList.toggle("finished", count === current.strength.length);
+    });
   $("progress").textContent = list.length
     ? done + " / " + base.length + (extra ? " +" + extra : "")
     : "休息日";
@@ -465,7 +538,7 @@ function setTime(n) {
   );
   tick();
 }
-for (const n of [30, 45, 60, 78, 90, 120, 180, 300, 360, 480]) {
+for (const n of [20, 30, 35, 45, 60, 78, 90, 120, 180, 300, 360, 480]) {
   let b = document.createElement("button");
   b.textContent = n < 100 ? n + " 秒" : n / 60 + " 分";
   b.dataset.time = n;
@@ -533,14 +606,56 @@ async function showMove(id) {
   $("demo").showModal();
   $("demo").scrollTop = 0;
   $("stage").textContent = "載入 3D 示範…";
+  $("shoeKey").hidden = true;
   let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches,
     slow = false,
     loop = true,
-    angle = 3,
+    angle = lessons[id][0],
     t = playing ? 0 : 0.4,
     last = performance.now();
   const angles = all("#angles button");
+  const [, seconds, marks] = lessons[id];
+  const stops = marks.split("|").map((mark) => {
+    let [n, label] = mark.split(" ");
+    return { time: Number(n) / 100, label };
+  });
+  const tips = checkpoints[id].split("|");
+  const poses = $("poses");
+  poses.replaceChildren();
+  let currentPose = -1;
+  for (const { time, label } of stops) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.title = "停格查看「" + label + "」";
+    button.onclick = () => {
+      playing = false;
+      t = time;
+      draw();
+      sync();
+    };
+    poses.append(button);
+  }
+  $("moment").textContent = "";
+  $("focusCue").textContent = "點選下方階段即可停格";
+  function updatePose() {
+    let active = 0;
+    const duration = { pogo: 1 / 3, quick: 0.5, mini: 0.5 }[id] || 1;
+    const clock = t % duration;
+    const position = duration === 1 ? t : clock;
+    for (let i = 1; i < stops.length; i++)
+      if (position >= (stops[i - 1].time + stops[i].time) / 2) active = i;
+    if (active !== currentPose) {
+      currentPose = active;
+      $("focusCue").textContent = tips[active];
+      Array.from(poses.children).forEach((b, i) =>
+        b.setAttribute("aria-pressed", String(i === active)),
+      );
+    }
+    const caption = (playing ? "" : "停格 · ") + stops[active].label;
+    if ($("moment").textContent !== caption) $("moment").textContent = caption;
+  }
   function sync() {
+    updatePose();
     $("play").textContent = playing ? "暫停" : t >= 1 ? "重播" : "播放";
     $("slow").classList.toggle("on", slow);
     $("loop").classList.toggle("on", loop);
@@ -548,17 +663,43 @@ async function showMove(id) {
   }
   const draw = () => {
     rig.frame(id, t, angle);
+    updatePose();
     $("seek").value = t * 1000;
   };
+  let holdUntil = 0;
+  const resetClip = [
+    "jav",
+    "shot",
+    "chest",
+    "over",
+    "high",
+    "broad",
+    "box",
+    "hurdle",
+    "three",
+    "two",
+    "approach",
+    "returnRun",
+    "accel",
+    "switchRun",
+    "ytw",
+    "press",
+  ].includes(id);
   const animate = (now) => {
     if (token !== serial || !$("demo").open) return;
-    if (playing) {
-      t +=
-        (Math.min(0.1, (now - last) / 1000) * (slow ? 0.5 : 1)) /
-        (id === "switchRun" ? 5 : 2.8);
+    if (playing && now >= holdUntil) {
+      if (t === 1 && loop) {
+        t = 0;
+        holdUntil = 0;
+      }
+      t += (Math.min(0.1, (now - last) / 1000) * (slow ? 0.5 : 1)) / seconds;
       if (t >= 1) {
-        if (loop) t %= 1;
-        else {
+        if (loop) {
+          if (resetClip) {
+            t = 1;
+            holdUntil = now + 550;
+          } else t %= 1;
+        } else {
           playing = false;
           t = 1;
           sync();
@@ -569,12 +710,13 @@ async function showMove(id) {
     last = now;
     request = requestAnimationFrame(animate);
   };
-  const controls = all("#demo .controls button,#seek");
+  const controls = all("#demo .controls button,#seek,#poses button");
   controls.forEach((b) => (b.disabled = true));
   try {
-    rig ??= await import("./rig.js");
+    rig ??= await import("./rig.js?v=20261225r3");
     if (token !== serial || !$("demo").open) return;
     rig.mount($("stage"));
+    $("shoeKey").hidden = false;
     draw();
   } catch (err) {
     $("stage").textContent =
@@ -584,7 +726,8 @@ async function showMove(id) {
   }
   controls.forEach((b) => (b.disabled = false));
   $("play").onclick = () => {
-    if (t >= 1) t = 0;
+    holdUntil = 0;
+    if (t >= 1 && !playing) t = 0;
     playing = !playing;
     sync();
   };
@@ -598,6 +741,7 @@ async function showMove(id) {
   };
   $("seek").oninput = (e) => {
     playing = false;
+    holdUntil = 0;
     t = e.target.value / 1000;
     draw();
     sync();

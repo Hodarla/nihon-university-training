@@ -508,3 +508,188 @@ canvas {
 aside {
   padding-bottom: 80px;
 }
+.studio {
+  position: relative;
+}
+#poses {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+#poses button {
+  font-size: 14px;
+  flex: 1;
+  padding: 5px 1px;
+  line-height: 1.25;
+  color: #29485d;
+  background: #eff4f7;
+  border-color: transparent;
+  min-height: 44px;
+}
+#poses [aria-pressed="true"] {
+  background: #0a6d6b;
+  color: #fff;
+}
+#shoeKey,
+#moment {
+  position: absolute;
+  pointer-events: none;
+  left: 10px;
+  color: #f6fafc;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#shoeKey {
+  bottom: 7px;
+}
+#shoeKey span:before {
+  content: "";
+  display: inline-block;
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  background: #ff672b;
+  margin-right: 4px;
+}
+#shoeKey span + span {
+  margin-left: 9px;
+}
+#shoeKey span + span:before {
+  background: #ffb43e;
+}
+#moment {
+  top: 8px;
+  letter-spacing: 0.03em;
+  font-weight: 600;
+  color: #91eee1;
+}
+#demo {
+  padding: 14px;
+  max-height: 96dvh;
+}
+#demo .top {
+  margin-bottom: 4px;
+}
+#demo .controls {
+  margin-bottom: 6px;
+}
+#demo .controls button {
+  padding: 6px 3px;
+  min-height: 44px;
+}
+#stage {
+  margin-top: 6px;
+  height: clamp(226px, 36dvh, 370px);
+}
+#seek {
+  display: block;
+  min-height: 38px;
+}
+#demo #cue {
+  margin: 10px 0 8px;
+}
+#demo .note {
+  font-size: 15px;
+  margin: 0;
+}
+@media (max-width: 370px) {
+  #poses button {
+    font-size: 13px;
+  }
+  #demo {
+    padding: 10px;
+  }
+}
+.circuit {
+  padding: 12px;
+  margin: 12px 0;
+  border-radius: 12px;
+  background: #edf6f5;
+}
+.circuit p {
+  font-size: 15px;
+  margin: 5px 0 9px;
+}
+.circuit button {
+  font-size: 14px;
+  margin: 2px;
+  color: #075f61;
+}
+.dose {
+  display: inline-block;
+  padding: 3px 9px;
+  background: #dff5ef;
+  color: #055e60;
+  font-weight: 600;
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+#focusCue {
+  background: #183c50;
+  color: white;
+  font-size: 15px;
+  margin: 0;
+  padding: 7px 10px;
+  line-height: 1.45;
+  border-radius: 0 0 14px 14px;
+  min-height: 37px;
+}
+#stage {
+  border-radius: 14px 14px 0 0;
+}
+@media (min-width: 800px) and (min-height: 680px) {
+  #demo {
+    width: min(620px, 90vw);
+  }
+  #stage {
+    height: min(43dvh, 440px);
+  }
+}
+@media (max-height: 700px) {
+  #demo .top {
+    position: sticky;
+    top: -15px;
+    z-index: 1;
+    background: white;
+  }
+  #stage {
+    height: clamp(185px, 33dvh, 245px);
+  }
+}
+#rounds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+#rounds button {
+  margin: 0;
+  padding: 4px 2px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+#rounds button.finished {
+  background: #06766f;
+  color: white;
+}
+.roundRecord {
+  grid-template-columns: 44px 44px minmax(0, 1fr) 22%;
+  gap: 5px;
+}
+.roundRecord:before {
+  content: attr(data-label);
+  font-size: 13px;
+  color: #345668;
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  .roundRecord {
+    grid-template-columns: 39px 44px minmax(0, 1fr) 22%;
+    gap: 3px;
+  }
+  .roundRecord input {
+    padding: 5px;
+  }
+  #rounds button {
+    font-size: 13px;
+  }
+}
