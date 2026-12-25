@@ -1,0 +1,79 @@
+.journal,
+.journalTop,
+.pair {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.journal {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  margin: 14px 0;
+  color: var(--accent);
+}
+#journal {
+  margin: 14px 16px 0;
+}
+.journalTop {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.journal a {
+  color: var(--accent);
+  font-size: 0.85rem;
+}
+.journal small {
+  color: var(--muted);
+}
+.pair {
+  grid-template-columns: minmax(0, 1fr) 104px;
+}
+.journal :is(input, textarea, select, button),
+.pair input {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font: inherit;
+  font-size: 16px;
+  background: white;
+  color: var(--ink);
+  border: 1px solid #c6d6de;
+  border-radius: 12px;
+  padding: 9px;
+}
+.journal button {
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+.journal textarea {
+  min-height: 90px;
+}
+.list > article {
+  border-radius: 16px;
+  background: white;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.list .item {
+  border: 0;
+}
+.list .pair {
+  padding: 0 10px 10px;
+}
+.list {
+  grid-template-columns: minmax(0, 1fr);
+}
+#journalError {
+  position: sticky;
+  top: 0;
+  background: #ffeddb;
+  color: #952e15;
+  padding: 10px;
+  z-index: 90;
+}

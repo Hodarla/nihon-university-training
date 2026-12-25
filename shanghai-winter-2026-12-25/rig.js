@@ -1,3 +1,4 @@
+import { decorate } from "./studio.js";
 import { sports, sportPose } from "./athletics.js?v=20261225r3";
 import * as T from "./three.module.min.js";
 const V = (...a) => new T.Vector3(...a),
@@ -17,9 +18,6 @@ scene.add(key);
 const rim = new T.DirectionalLight(0xa5eaff, 1.65);
 rim.position.set(-3, 3, -4);
 scene.add(rim);
-scene.fog = new T.Fog(0x102337, 6.2, 10.5);
-const grid = new T.GridHelper(12, 30, 0x36516b, 0x223b50);
-scene.add(grid);
 let renderer,
   host,
   pool = [],
@@ -100,6 +98,7 @@ function bench(z, h = 0.4, d = 0.5, w = 0.92, x = 0) {
   block(x, h, z, w + 0.01, 0.025, d + 0.01, mint);
 }
 function rail(z, h = 0.32, x = 0) {
+  if (z < -0.72 || z > 1.06) return;
   for (const s of [-1, 1]) {
     block(x + s * 0.47, h / 2, z, 0.035, h, 0.04, steel);
     block(x + s * 0.47, 0.02, z - 0.16, 0.05, 0.04, 0.36, steel);
@@ -115,10 +114,9 @@ export function mount(el) {
   host.replaceChildren(renderer.domElement);
 }
 // Reusable swept profiles keep the joint centres independent of the surface.
-const skin = 0xde946b,
-  skinLight = 0xf2b58b,
-  hair = 0x261d29,
-  kit = 0x087e85,
+const skin = 0xffecd8,
+  skinLight = 0xfff1dc,
+  kit = 0x055e76,
   trim = 0x60e6ce,
   shorts = 0x1d3554,
   sole = 0xe9f3ff,
@@ -212,7 +210,7 @@ function oriented(p, side, axis, w, h, d, c) {
   );
   return m;
 }
-function athlete(hip, shoulder, across, pelvic, face, headAxis) {
+function athlete(hip, shoulder, across, pelvic, face, headAxis, id, t) {
   const spine = shoulder.clone().sub(hip).normalize();
   const local = (p, x, y, z) =>
     p
@@ -221,7 +219,7 @@ function athlete(hip, shoulder, across, pelvic, face, headAxis) {
       .addScaledVector(headAxis, y)
       .addScaledVector(face, z);
   const neck = local(shoulder, 0, 0.142, 0),
-    head = local(shoulder, 0, 0.224, 0.012);
+    head = local(shoulder, 0, 0.268, 0.025);
   rod(shoulder, neck, 0.056, skin);
   sweep(torsoShape, hip, shoulder, kit, across, 1, 0.696);
   oriented(hip, pelvic, spine, 0.189, 0.125, 0.13, shorts);
@@ -253,78 +251,100 @@ function athlete(hip, shoulder, across, pelvic, face, headAxis) {
     0.079,
     trim,
   );
-  oriented(head, across, headAxis, 0.093, 0.122, 0.104, skinLight);
-  oriented(
-    local(head, 0, -0.039, 0.038),
-    across,
-    headAxis,
-    0.077,
-    0.08,
-    0.068,
-    skinLight,
-  );
-  oriented(
-    local(head, 0, 0.038, -0.017),
-    across,
-    headAxis,
-    0.101,
-    0.108,
-    0.105,
-    hair,
-  );
-  oriented(
-    local(head, 0, 0.092, -0.102),
-    across,
-    headAxis,
-    0.069,
-    0.065,
-    0.067,
-    hair,
-  );
-  oriented(
-    local(head, 0, 0.078, -0.075),
-    across,
-    headAxis,
-    0.064,
-    0.045,
-    0.06,
-    trim,
-  );
-  oriented(
-    local(head, 0, -0.024, 0.104),
-    across,
-    headAxis,
-    0.014,
-    0.023,
-    0.016,
-    skin,
-  );
+  const lying = ["floor", "bug", "bridge", "back", "ytw"].includes(id);
+  const size = lying
+    ? 0.82
+    : ["shot", "jav", "press", "over"].includes(id)
+      ? 0.91
+      : 1;
+  const fur = 0xfff3e1,
+    pink = 0xff91a1,
+    berry = 0xe44f6a,
+    coffee = 0x342338;
+  const at = (x, y, z) => local(head, x * size, y * size, z * size);
+  const oval = (x, y, z, w, h, d, c) =>
+    oriented(at(x, y, z), across, headAxis, w * size, h * size, d * size, c);
+  const blink = 1 - 0.95 * Math.pow(Math.max(0, cos(2 * PI * (t - 0.84))), 140);
+  const flop = sin(4 * PI * t) * 0.047;
   for (const s of [-1, 1]) {
+    const root = at(0.078 * s, 0.109, -0.03);
+    const folded = [
+      "press",
+      "over",
+      "jav",
+      "shot",
+      "high",
+      "box",
+      "broad",
+      "cmj",
+    ].includes(id);
+    const tip = at(
+      s * (0.151 + flop * 0.61),
+      folded ? 0.365 : 0.459 + flop * s * 0.42,
+      lying ? 0.035 : folded ? -0.269 : -0.116 + flop,
+    );
+    const axis = tip.clone().sub(root).normalize(),
+      middle = mix(root, tip, 0.5);
+    const normal = across.clone().cross(axis).normalize();
     oriented(
-      local(head, 0.09 * s, -0.02, -0.004),
+      middle,
       across,
-      headAxis,
-      0.013,
-      0.023,
-      0.014,
-      skin,
+      axis,
+      0.069 * size,
+      root.distanceTo(tip) * 0.57,
+      0.054 * size,
+      fur,
     );
     oriented(
-      local(head, 0.036 * s, -0.005, 0.097),
+      middle.clone().addScaledVector(normal, 0.038 * size),
       across,
-      headAxis,
-      0.01,
-      0.006,
-      0.005,
-      ink,
+      axis,
+      0.042 * size,
+      root.distanceTo(tip) * 0.448,
+      0.023 * size,
+      pink,
     );
   }
-  rod(
-    local(head, -0.018, -0.063, 0.098),
-    local(head, 0.018, -0.063, 0.098),
-    0.003,
-    0x974d44,
-  );
+  oval(0, 0, 0, 0.209, 0.19, 0.178, fur);
+  oval(0, -0.054, 0.021, 0.217, 0.133, 0.169, fur);
+  for (const s of [-1, 1]) {
+    oval(0.085 * s, 0.002, 0.165, 0.032, 0.045 * blink, 0.023, coffee);
+    if (blink > 0.45) {
+      oval(0.085 * s - 0.007, 0.019, 0.185, 0.01, 0.012, 0.007, 0xffffff);
+      oval(0.085 * s + 0.009, -0.013, 0.186, 0.005, 0.005, 0.004, 0xffe7c5);
+    }
+    oval(0.142 * s, -0.043, 0.146, 0.036, 0.021, 0.011, pink);
+    oval(0.034 * s, -0.061, 0.181, 0.048, 0.037, 0.026, 0xfffbf1);
+    const mouth = [
+      at(0, -0.061, 0.208),
+      at(0.012 * s, -0.073, 0.207),
+      at(0.026 * s, -0.071, 0.207),
+      at(0.031 * s, -0.065, 0.207),
+    ];
+    for (let i = 1; i < mouth.length; i++)
+      rod(mouth[i - 1], mouth[i], 0.0032, coffee);
+  }
+  oval(0, -0.044, 0.206, 0.019, 0.012, 0.01, 0xac5260);
+  const band = oval(0, 0.094, -0.002, 0.194, 0.028, 0.162, berry);
+  oval(0, 0.095, -0.001, 0.196, 0.009, 0.164, 0xffdb9c);
+  for (let s of [-1, 1])
+    oval(
+      0.135 + s * 0.039,
+      0.144 + 0.014 * s,
+      0.095,
+      0.044,
+      0.034,
+      0.03,
+      berry,
+    );
+  oval(0.135, 0.144, 0.126, 0.023, 0.023, 0.018, 0xffca54);
+  if (!lying && !["floor", "bridge", "bug", "rotate"].includes(id)) {
+    const tail = hip
+      .clone()
+      .addScaledVector(forward, -0.135)
+      .addScaledVector(spine, 0.025);
+    dot(tail, 0.078, fur);
+  }
 }
 function limbs(H, K, A, S, E, W, toe, s, grip) {
   sweep(thighShape, H, K, skin);
@@ -443,26 +463,12 @@ const env = {
   block,
   rail,
   bench,
-  lane(distance) {
-    for (const s of [-1, 1]) {
-      block(s * 0.615, 0.002, 0, 0.025, 0.004, 10, 0x7496b1);
-      for (let i = -3; i < 4; i++)
-        block(
-          s * 0.54,
-          0.004,
-          i - (distance % 1),
-          0.105,
-          0.005,
-          0.025,
-          0x6898a8,
-        );
-    }
-  },
+  lane(distance) {},
   highBar() {
     for (const s of [-1, 1])
-      block(s * 1.12, 0.84, 1.02, 0.036, 1.68, 0.036, steel);
-    block(0, 1.39, 1.02, 2.27, 0.029, 0.03, orange);
-    block(0, 0.19, 1.68, 2.48, 0.38, 1.18, blue);
+      block(s * 0.76, 0.84, 0.92, 0.036, 1.68, 0.036, steel);
+    block(0, 1.39, 0.92, 1.56, 0.029, 0.03, orange);
+    block(0, 0.19, 1.08, 1.63, 0.38, 0.3, blue);
   },
   projectile(p, jav, shot, t) {
     if (jav) {
@@ -487,7 +493,7 @@ const floors = "floor bird bug bridge back ytw plank copen rotate push".split(
   " ",
 );
 const wide = "jav over shot chest broad box approach hurdle high".split(" ");
-export function frame(id, t, angle, measureOnly = false) {
+export function frame(id, t, angle, measureOnly = false, close = false) {
   idx = 0;
   const audit = [];
   const is = (...ids) => ids.includes(id),
@@ -681,7 +687,7 @@ export function frame(id, t, angle, measureOnly = false) {
   } else {
     face = across.clone().cross(headAxis).normalize();
   }
-  athlete(hip, shoulder, across, pelvic, face, headAxis);
+  athlete(hip, shoulder, across, pelvic, face, headAxis, id, t);
   if (gear) bar(gear, is("fastrow", "pull"));
   if (is("plate", "twist"))
     rod(
@@ -929,21 +935,29 @@ export function frame(id, t, angle, measureOnly = false) {
     renderer.domElement.clientHeight !== h
   )
     renderer.setSize(w, h);
-  const scale = max(
-    extent / 2,
-    (floor ? 1.41 : wide.includes(id) ? 1.58 : 1.04) / aspect,
-  );
-  camera.left = -scale * aspect;
-  camera.right = scale * aspect;
-  camera.top = scale;
-  camera.bottom = -scale;
   const a = [
       0,
       is("jav", "shot", "hurdle") ? -PI / 2 : PI / 2,
       PI,
       is("jav", "shot", "hurdle") ? -0.98 : is("high") ? 2.13 : 0.86,
     ][angle],
-    elev = floor ? (is("ytw") ? 1.17 : 0.42) : 0.13;
+    elev = floor ? (is("ytw") ? 1.15 : 0.46) : close ? 0.136 : 0.247;
+  const factor = decorate(scene, id, a, close);
+  if (!close && !floor) center.set(0, 1.13 * factor, 0);
+  if (!close && floor) center.y = 0.57;
+  if (close && !floor) center.y += 0.17;
+  const scale = close
+    ? max(
+        extent / 2 + (floor ? 0.04 : 0.215),
+        (floor ? 1.43 : wide.includes(id) ? 1.5 : 1.08) / aspect,
+      )
+    : floor
+      ? max(1.22, 1.68 / aspect)
+      : max(1.73, 2.075 / aspect) * factor;
+  camera.left = -scale * aspect;
+  camera.right = scale * aspect;
+  camera.top = scale;
+  camera.bottom = -scale;
   camera.position.copy(
     add(center, 6 * sin(a) * cos(elev), 6 * sin(elev), 6 * cos(a) * cos(elev)),
   );

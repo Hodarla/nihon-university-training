@@ -70,6 +70,8 @@
     @media(min-width:620px){main{padding:22px}.item{grid-template-columns:50px 1fr;padding:17px}.toolbar{padding-inline:22px}.summary{padding:22px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
   </style>
+<link rel="stylesheet" href="history.css">
+<script src="history.js"></script>
 </head>
 <body>
 <div class="shell">
@@ -88,6 +90,7 @@
     <div class="seg" id="weekTabs"></div>
     <div class="days" id="dayTabs"></div>
   </nav>
+  <div hidden id="journalError" role="alert">本機儲存失敗，請匯出備份。保存できません。記録を書き出してください。</div><section id="journal" class="journal"></section>
   <main id="app"></main>
   <div class="dock">
     <div class="progress-copy"><strong id="dockTitle">本日完成 0%</strong><span id="dockCount">0 / 0 項</span></div>
@@ -255,23 +258,24 @@
     }
   };
 
-  let saved;
-  try { saved = JSON.parse(localStorage.getItem(STORAGE)) || {}; } catch { saved = {}; }
+  let saved,legacyReadable=true;
+  try { saved = JSON.parse(localStorage.getItem(STORAGE)) || {}; } catch { saved = {}; legacyReadable=false; }
   const state = {week:saved.week==='B'?'B':'A',day:DAYS.includes(saved.day)?saved.day:'二',specialty:['long','high','pole'].includes(saved.specialty)?saved.specialty:'high',lang:saved.lang==='ja'?'ja':'zh',done:saved.done||{}};
   const langTabs = document.getElementById('langTabs');
   const weekTabs = document.getElementById('weekTabs');
   const dayTabs = document.getElementById('dayTabs');
   const app = document.getElementById('app');
 
-  function persist(){localStorage.setItem(STORAGE,JSON.stringify(state));}
+  const journal=createJournal(state,DAYS,esc,()=>{persist();render()});
+  function persist(){journal.save();if(!legacyReadable)return journal.warn();try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch{journal.warn()}}
   function tx(value=''){return state.lang==='ja'?(JA[value]||value):value;}
   function dayLabel(day){return state.lang==='ja'?JP_DAYS[day]:day;}
   function countLabel(n){return `${n} ${state.lang==='ja'?'項目':'項'}`;}
   function key(section,index){return `${state.week}-${state.day}-${section}-${index}`;}
   function esc(value=''){return String(value).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
   function itemHTML(item,section,index){
-    const k=key(section,index), done=!!state.done[k];
-    return `<button class="item ${done?'done':''}" type="button" data-key="${esc(k)}" aria-pressed="${done}"><span class="check" aria-hidden="true">✓</span><span><span class="name">${esc(tx(item.name))}</span><span class="dose">${esc(tx(item.dose||'未註明'))}</span>${item.note?`<span class="note">${esc(tx(item.note))}</span>`:''}</span></button>`;
+    const k=key(section,index), done=!!journal.done()[k];
+    return `<article><button class="item ${done?'done':''}" type="button" data-key="${esc(k)}" aria-pressed="${done}"><span class="check" aria-hidden="true">✓</span><span><span class="name">${esc(tx(item.name))}</span><span class="dose">${esc(tx(item.dose||'未註明'))}</span>${item.note?`<span class="note">${esc(tx(item.note))}</span>`:''}</span></button>${journal.exercise(k)}</article>`;
   }
   function allItems(){
     const main=plan[state.week][state.day];
@@ -284,7 +288,7 @@
     return result;
   }
   function progress(){
-    const items=allItems(); const done=items.filter(x=>state.done[key(x.section,x.index)]).length;
+    const items=allItems(); const done=items.filter(x=>journal.done()[key(x.section,x.index)]).length;
     return {done,total:items.length,pct:items.length?Math.round(done/items.length*100):0};
   }
   function renderTabs(){
@@ -307,10 +311,10 @@
     document.getElementById('resetButton').textContent=tx('重置');
   }
   function render(){
-    renderTabs();
+    renderTabs();journal.panel();if(!legacyReadable)journal.warn();
     const base=plan[state.week][state.day];
     const p=progress();
-    const heading=state.lang==='ja'?`${state.week}週・${dayLabel(state.day)}曜日`:`${state.week} 週 · 週${state.day}`;
+    const heading=(document.getElementById('logDate').value+' ')+(state.lang==='ja'?`${state.week}週・${dayLabel(state.day)}曜日`:`${state.week} 週 · 週${state.day}`);
     const completed=state.lang==='ja'?`${p.done} / ${p.total} 項目完了`:`${p.done} / ${p.total} 項已完成`;
     const rateLabel=state.lang==='ja'?`達成率 ${p.pct}%`:`完成率 ${p.pct}%`;
     let html=`<section class="summary"><div><h2>${heading}</h2><p>${base.length?completed:tx('原課表未列安排')}</p></div><div class="ring" style="--p:${p.pct}" role="img" aria-label="${rateLabel}"><span>${p.pct}%</span></div></section>`;
@@ -328,21 +332,20 @@
       }
     }
     html+=`<p class="footnote">${tx('實際日期與 A／B 週起始順序請依教練安排。日期未由本頁另行推定；未註明的數據均保留原稿表述。')}</p>`;
-    app.innerHTML=html;
+    app.innerHTML=html+journal.footer();
     document.getElementById('dockTitle').textContent=state.lang==='ja'?`本日の達成率 ${p.pct}%`:`本日完成 ${p.pct}%`;
     document.getElementById('dockCount').textContent=`${p.done} / ${p.total} ${state.lang==='ja'?'項目':'項'}`;
-    app.querySelectorAll('.item').forEach(btn=>btn.addEventListener('click',()=>{state.done[btn.dataset.key]=!state.done[btn.dataset.key];persist();render();}));
+    app.querySelectorAll('.item').forEach(btn=>btn.addEventListener('click',()=>{journal.done()[btn.dataset.key]=!journal.done()[btn.dataset.key];persist();render();}));
     const select=document.getElementById('specialtySelect');
     if(select)select.addEventListener('change',e=>{state.specialty=e.target.value;persist();render();});
   }
   langTabs.addEventListener('click',e=>{const lang=e.target.closest('[data-lang]')?.dataset.lang;if(lang){state.lang=lang;persist();render();}});
   weekTabs.addEventListener('click',e=>{const w=e.target.closest('[data-week]')?.dataset.week;if(w){state.week=w;persist();render();window.scrollTo({top:0,behavior:'smooth'});}});
-  dayTabs.addEventListener('click',e=>{const d=e.target.closest('[data-day]')?.dataset.day;if(d){state.day=d;persist();render();window.scrollTo({top:0,behavior:'smooth'});}});
+  dayTabs.addEventListener('click',e=>{const d=e.target.closest('[data-day]')?.dataset.day;if(d){journal.shift(d);state.day=d;persist();render();window.scrollTo({top:0,behavior:'smooth'});}});
   const dialog=document.getElementById('resetDialog');
   document.getElementById('resetButton').addEventListener('click',()=>dialog.showModal());
   document.getElementById('cancelReset').addEventListener('click',()=>dialog.close());
-  document.getElementById('resetDay').addEventListener('click',()=>{const prefix=`${state.week}-${state.day}-`;Object.keys(state.done).forEach(k=>{if(k.startsWith(prefix))delete state.done[k];});persist();dialog.close();render();});
-  document.getElementById('resetAll').addEventListener('click',()=>{state.done={};persist();dialog.close();render();});
+  document.getElementById('resetDay').addEventListener('click',()=>{const prefix=`${state.week}-${state.day}-`;Object.keys(journal.done()).forEach(k=>{if(k.startsWith(prefix))delete journal.done()[k];});persist();dialog.close();render();});
   dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
   render();
 })();

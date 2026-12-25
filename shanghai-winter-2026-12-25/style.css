@@ -693,3 +693,49 @@ aside {
     font-size: 13px;
   }
 }
+#moment,
+#shoeKey,
+#zoom {
+  background: #102439d9;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+#zoom {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #ffffff80;
+  font-size: 14px;
+}
+#stage {
+  height: clamp(244px, 41dvh, 428px);
+}
+@media (max-height: 670px) {
+  #stage {
+    height: 225px;
+  }
+}
+.diary {
+  margin-top: 20px;
+  border-top: 1px solid #d3e2df;
+  padding: 14px 0;
+}
+.diary a {
+  display: inline-block;
+  padding: 12px 0;
+  color: #05675d;
+  font-weight: 700;
+}
+.diary select {
+  width: 100%;
+}
+@media print {
+  .diary {
+    display: none;
+  }
+}

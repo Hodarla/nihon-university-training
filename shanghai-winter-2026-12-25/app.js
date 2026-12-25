@@ -201,7 +201,7 @@ function render() {
     input("sessionRpe", "1–10", "number") +
     '</label><label>教練／選手備註<textarea data-k="notes" placeholder="完成狀況、調整、恢復">' +
     esc(rec("notes")) +
-    '</textarea></label><p class="note">紀錄只儲存在此瀏覽器，不傳至 GitHub 或雲端；換裝置需自行匯出備份。公開頁面不含私人實測紀錄。</p><button id="export">匯出本機 JSON</button> <button id="print">列印／PDF</button></section><div class="savebar"><span id="status">本機紀錄</span><button id="save">儲存紀錄</button></div>';
+    '</textarea></label><p class="note">紀錄只儲存在此瀏覽器，不傳至 GitHub 或雲端；換裝置需自行匯出備份。公開頁面不含私人實測紀錄。</p><button id="export">匯出本機 JSON</button> <button id="print">列印／PDF</button><div class="diary"><label>回看有紀錄的日期<select id="past"></select></label><a href="../">日本大學 A／B 週 · 歷史訓練紀錄 →</a></div></section><div class="savebar"><span id="status">本機紀錄</span><button id="save">儲存紀錄</button></div>';
   $("view").innerHTML = h;
   $("view")
     .querySelectorAll("[data-k]")
@@ -212,9 +212,25 @@ function render() {
         store[d.date][el.dataset.k] =
           el.type === "checkbox" ? el.checked : el.value;
         save();
+        refreshDates();
         progress();
       }),
     );
+  const past = $("past");
+  past.onchange = () => {
+    if (past.value) location.hash = past.value;
+  };
+  past.onfocus = refreshDates;
+  function refreshDates() {
+    const recorded = days.filter((day) =>
+      Object.values(store?.[day.date] || {}).some(Boolean),
+    );
+    past.replaceChildren(
+      new Option(recorded.length ? "選擇日期" : "目前沒有紀錄", ""),
+      ...recorded.map((day) => new Option(day.date, day.date)),
+    );
+  }
+  refreshDates();
   enhance(d);
   $("save").onclick = save;
   $("print").onclick = () => print();
@@ -682,8 +698,17 @@ async function showMove(id) {
     $("loop").classList.toggle("on", loop);
     angles.forEach((b, i) => b.classList.toggle("on", angle === i));
   }
+  let close = false;
+  const zoom = $("zoom");
+  zoom.disabled = true;
+  zoom.textContent = "放大";
+  zoom.onclick = () => {
+    close = !close;
+    zoom.textContent = close ? "全景" : "放大";
+    draw();
+  };
   const draw = () => {
-    rig.frame(id, t, angle);
+    rig.frame(id, t, angle, false, close);
     updatePose();
     $("seek").value = t * 1000;
   };
@@ -734,9 +759,10 @@ async function showMove(id) {
   const controls = all("#demo .controls button,#seek,#poses button");
   controls.forEach((b) => (b.disabled = true));
   try {
-    rig ??= await import("./rig.js?v=20261225r3");
+    rig ??= await import("./rig.js?v=bunny1");
     if (token !== serial || !$("demo").open) return;
     rig.mount($("stage"));
+    zoom.disabled = false;
     $("shoeKey").hidden = false;
     draw();
   } catch (err) {
