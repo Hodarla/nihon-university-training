@@ -759,7 +759,7 @@ async function showMove(id) {
   const controls = all("#demo .controls button,#seek,#poses button");
   controls.forEach((b) => (b.disabled = true));
   try {
-    rig ??= await import("./rig.js?v=bunny1");
+    rig ??= await import("./rig.js?v=bunny2");
     if (token !== serial || !$("demo").open) return;
     rig.mount($("stage"));
     zoom.disabled = false;

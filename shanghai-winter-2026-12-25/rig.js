@@ -127,62 +127,70 @@ function profile(points) {
     20,
   );
 }
+// Rounded silhouettes in local bone space. Only radii change, never joint positions.
 const torsoShape = profile([
-  [0.01, -0.03],
-  [0.15, 0],
-  [0.168, 0.09],
-  [0.137, 0.34],
-  [0.145, 0.49],
-  [0.17, 0.66],
-  [0.188, 0.82],
-  [0.191, 0.92],
-  [0.168, 0.985],
+  [0, -0.03],
+  [0.158, 0],
+  [0.183, 0.08],
+  [0.186, 0.2],
+  [0.184, 0.34],
+  [0.179, 0.48],
+  [0.183, 0.64],
+  [0.197, 0.81],
+  [0.193, 0.91],
+  [0.17, 0.99],
   [0.079, 1.065],
   [0, 1.07],
 ]);
 const thighShape = profile([
   [0, 0.18],
-  [0.084, 0.2],
-  [0.096, 0.25],
-  [0.096, 0.28],
-  [0.082, 0.57],
-  [0.064, 0.86],
-  [0.06, 1],
+  [0.087, 0.2],
+  [0.103, 0.3],
+  [0.104, 0.42],
+  [0.099, 0.58],
+  [0.087, 0.76],
+  [0.073, 0.93],
+  [0.07, 1],
   [0, 1.04],
 ]);
 const shinShape = profile([
   [0, -0.05],
-  [0.059, 0],
-  [0.064, 0.22],
-  [0.058, 0.42],
-  [0.039, 0.72],
-  [0.034, 1],
+  [0.069, 0],
+  [0.077, 0.17],
+  [0.08, 0.31],
+  [0.076, 0.45],
+  [0.062, 0.64],
+  [0.05, 0.78],
+  [0.044, 1],
   [0, 1.04],
 ]);
 const armShape = profile([
   [0, -0.08],
-  [0.064, 0],
-  [0.062, 0.24],
-  [0.049, 0.58],
-  [0.038, 0.94],
-  [0.036, 1],
+  [0.071, 0],
+  [0.073, 0.24],
+  [0.071, 0.43],
+  [0.065, 0.61],
+  [0.053, 0.85],
+  [0.049, 1],
   [0, 1.05],
 ]);
 const foreShape = profile([
   [0, -0.04],
-  [0.038, 0],
-  [0.045, 0.22],
-  [0.038, 0.53],
-  [0.028, 0.98],
+  [0.049, 0],
+  [0.057, 0.18],
+  [0.058, 0.32],
+  [0.055, 0.48],
+  [0.045, 0.72],
+  [0.036, 0.98],
   [0, 1.03],
 ]);
 const legging = profile([
   [0, -0.29],
-  [0.087, -0.2],
-  [0.101, 0],
-  [0.101, 0.3],
-  [0.098, 0.64],
-  [0.093, 1],
+  [0.092, -0.2],
+  [0.109, 0],
+  [0.114, 0.3],
+  [0.112, 0.64],
+  [0.106, 1],
   [0, 1.01],
 ]);
 function sweep(g, p, q, c, side = null, w = 1, d = 1) {
@@ -218,26 +226,52 @@ function athlete(hip, shoulder, across, pelvic, face, headAxis, id, t) {
       .addScaledVector(across, x)
       .addScaledVector(headAxis, y)
       .addScaledVector(face, z);
+  // Reserve space for the bar, throwing hand and floor in close-contact poses.
+  const lying = ["floor", "bug", "bridge", "back", "ytw"].includes(id);
+  const tight = [
+    "shot",
+    "jav",
+    "press",
+    "over",
+    "front",
+    "pull",
+    "chest",
+    "plate",
+    "shrug",
+  ].includes(id);
+  const size = lying
+    ? 0.94
+    : tight
+      ? 1.045
+      : ["copen", "rotate", "plank", "push", "bird"].includes(id)
+        ? 1.14
+        : 1.31;
   const neck = local(shoulder, 0, 0.142, 0),
-    head = local(shoulder, 0, 0.268, 0.025);
+    head = local(
+      shoulder,
+      0,
+      tight ? 0.282 : lying ? 0.268 : 0.312,
+      tight ? 0.006 : 0.025,
+    );
+  if (lying) head.y = Math.max(head.y, 0.2);
   rod(shoulder, neck, 0.056, skin);
-  sweep(torsoShape, hip, shoulder, kit, across, 1, 0.696);
-  oriented(hip, pelvic, spine, 0.189, 0.125, 0.13, shorts);
+  sweep(torsoShape, hip, shoulder, kit, across, 1, lying ? 0.696 : 0.762);
+  oriented(hip, pelvic, spine, 0.201, 0.125, 0.139, shorts);
   const belt = hip.clone().addScaledVector(spine, 0.061);
-  oriented(belt, pelvic, spine, 0.174, 0.039, 0.121, ink);
+  oriented(belt, pelvic, spine, 0.191, 0.039, 0.144, ink);
   const chest = mix(hip, shoulder, 0.79),
     forward = across.clone().cross(spine).normalize();
   for (const s of [-1, 1]) {
     const top = shoulder.clone().addScaledVector(across, s * 0.17),
-      waist = mix(hip, shoulder, 0.2).addScaledVector(across, s * 0.137);
+      waist = mix(hip, shoulder, 0.2).addScaledVector(across, s * 0.169);
     capsule(
       top.clone().addScaledVector(forward, 0.026),
       waist.clone().addScaledVector(forward, 0.041),
       0.018,
       trim,
     );
-    const upper = top.clone().addScaledVector(forward, 0.067),
-      lower = chest.clone().addScaledVector(forward, 0.133);
+    const upper = top.clone().addScaledVector(forward, 0.076),
+      lower = chest.clone().addScaledVector(forward, lying ? 0.139 : 0.153);
     const mid = mix(upper, lower, 0.5).addScaledVector(forward, 0.025);
     rod(upper, mid, 0.007, trim);
     rod(mid, lower, 0.007, trim);
@@ -251,12 +285,6 @@ function athlete(hip, shoulder, across, pelvic, face, headAxis, id, t) {
     0.079,
     trim,
   );
-  const lying = ["floor", "bug", "bridge", "back", "ytw"].includes(id);
-  const size = lying
-    ? 0.82
-    : ["shot", "jav", "press", "over"].includes(id)
-      ? 0.91
-      : 1;
   const fur = 0xfff3e1,
     pink = 0xff91a1,
     berry = 0xe44f6a,
@@ -280,7 +308,7 @@ function athlete(hip, shoulder, across, pelvic, face, headAxis, id, t) {
     ].includes(id);
     const tip = at(
       s * (0.151 + flop * 0.61),
-      folded ? 0.365 : 0.459 + flop * s * 0.42,
+      folded ? 0.35 : 0.414 + flop * s * 0.42,
       lying ? 0.035 : folded ? -0.269 : -0.116 + flop,
     );
     const axis = tip.clone().sub(root).normalize(),
@@ -306,14 +334,14 @@ function athlete(hip, shoulder, across, pelvic, face, headAxis, id, t) {
     );
   }
   oval(0, 0, 0, 0.209, 0.19, 0.178, fur);
-  oval(0, -0.054, 0.021, 0.217, 0.133, 0.169, fur);
+  oval(0, -0.054, 0.021, 0.221, 0.139, 0.169, fur);
   for (const s of [-1, 1]) {
-    oval(0.085 * s, 0.002, 0.165, 0.032, 0.045 * blink, 0.023, coffee);
+    oval(0.087 * s, 0.002, 0.165, 0.037, 0.049 * blink, 0.023, coffee);
     if (blink > 0.45) {
-      oval(0.085 * s - 0.007, 0.019, 0.185, 0.01, 0.012, 0.007, 0xffffff);
-      oval(0.085 * s + 0.009, -0.013, 0.186, 0.005, 0.005, 0.004, 0xffe7c5);
+      oval(0.087 * s - 0.007, 0.019, 0.185, 0.012, 0.014, 0.008, 0xffffff);
+      oval(0.087 * s + 0.009, -0.013, 0.186, 0.005, 0.005, 0.004, 0xffe7c5);
     }
-    oval(0.142 * s, -0.043, 0.146, 0.036, 0.021, 0.011, pink);
+    oval(0.139 * s, -0.049, 0.144, 0.039, 0.023, 0.011, pink);
     oval(0.034 * s, -0.061, 0.181, 0.048, 0.037, 0.026, 0xfffbf1);
     const mouth = [
       at(0, -0.061, 0.208),
@@ -343,18 +371,18 @@ function athlete(hip, shoulder, across, pelvic, face, headAxis, id, t) {
       .clone()
       .addScaledVector(forward, -0.135)
       .addScaledVector(spine, 0.025);
-    dot(tail, 0.078, fur);
+    dot(tail, 0.09, fur);
   }
 }
 function limbs(H, K, A, S, E, W, toe, s, grip) {
   sweep(thighShape, H, K, skin);
   sweep(legging, H, mix(H, K, 0.43), shorts);
-  rod(mix(H, K, 0.406), mix(H, K, 0.435), 0.094, s < 0 ? trim : blue);
-  dot(K, 0.064, skin);
+  rod(mix(H, K, 0.406), mix(H, K, 0.435), 0.108, s < 0 ? trim : blue);
+  dot(K, 0.072, skin);
   sweep(shinShape, K, A, skin);
-  rod(mix(K, A, 0.74), A, 0.041, white);
-  rod(mix(K, A, 0.74), mix(K, A, 0.799), 0.044, s < 0 ? kit : blue);
-  dot(A, 0.043, white);
+  rod(mix(K, A, 0.74), A, 0.053, white);
+  rod(mix(K, A, 0.74), mix(K, A, 0.799), 0.055, s < 0 ? kit : blue);
+  dot(A, 0.05, white);
   const f = toe.clone().normalize(),
     lateral = V(1, 0, 0);
   if (Math.abs(f.x) > 0.84) lateral.set(0, 0, -1);
@@ -367,8 +395,8 @@ function limbs(H, K, A, S, E, W, toe, s, grip) {
     shoeCenter,
     side,
     vertical,
-    0.055,
-    0.051,
+    0.067,
+    0.056,
     0.132,
     s < 0 ? 0xff672b : 0xffaa3e,
   );
@@ -376,7 +404,7 @@ function limbs(H, K, A, S, E, W, toe, s, grip) {
     shoeCenter.clone().addScaledVector(vertical, -0.034),
     side,
     vertical,
-    0.057,
+    0.068,
     0.021,
     0.14,
     sole,
@@ -385,15 +413,15 @@ function limbs(H, K, A, S, E, W, toe, s, grip) {
     A.clone().addScaledVector(f, 0.014),
     side,
     vertical,
-    0.054,
-    0.055,
+    0.064,
+    0.059,
     0.078,
     s < 0 ? 0xff672b : 0xffaa3e,
   );
   for (let i = 0; i < 3; i++) {
     const p = shoeCenter
       .clone()
-      .addScaledVector(vertical, 0.045)
+      .addScaledVector(vertical, 0.05)
       .addScaledVector(f, 0.024 * i);
     rod(
       p.clone().addScaledVector(side, -0.033),
@@ -402,22 +430,22 @@ function limbs(H, K, A, S, E, W, toe, s, grip) {
       white,
     );
   }
-  dot(S, 0.071, kit);
+  dot(S, 0.082, kit);
   sweep(armShape, S, E, skin);
-  rod(S, mix(S, E, 0.235), 0.067, kit);
-  rod(mix(S, E, 0.21), mix(S, E, 0.245), 0.068, trim);
-  dot(E, 0.039, skin);
+  rod(S, mix(S, E, 0.235), 0.079, kit);
+  rod(mix(S, E, 0.21), mix(S, E, 0.245), 0.08, trim);
+  dot(E, 0.05, skin);
   sweep(foreShape, E, W, skinLight);
   const fore = W.clone().sub(E).normalize();
-  rod(mix(E, W, 0.78), mix(E, W, 0.88), 0.035, s < 0 ? navy : trim);
+  rod(mix(E, W, 0.78), mix(E, W, 0.88), 0.045, s < 0 ? navy : trim);
   const palm = W.clone().addScaledVector(fore, grip ? 0 : 0.019);
   capsule(
     palm.clone().addScaledVector(fore, -0.058),
     palm.clone().addScaledVector(fore, 0.059),
-    0.039,
+    grip ? 0.044 : 0.052,
     skinLight,
   );
-  dot(add(palm, -s * 0.028, 0.008, 0), 0.019, skin);
+  dot(add(palm, -s * 0.037, 0.008, 0), 0.023, skin);
 }
 // A graded contact shadow separates airborne feet from planted ones without
 // requiring a shadow map on older mobile GPUs.
