@@ -9,14 +9,21 @@
     <meta name="theme-color" content="#102439" />
     <link rel="icon" href="data:," />
     <title>上海冬訓｜七項全能訓練日誌</title>
-    <link rel="stylesheet" href="style.css?v=pace1" />
+    <link rel="stylesheet" href="style.css?v=archive2" />
   </head>
   <body>
     <header>
       <div>
         <strong><i>Ⅶ</i> 七項全能 <span>／ 上海冬訓</span></strong>
+        <button id="archive">歷史課表</button>
+        <button id="cloud">私人紀錄</button>
       </div>
     </header>
+    <dialog id="book">
+      <div class="top"><h2>歷史課表</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
+      <div id="archiveBody"></div>
+    </dialog>
+    <div id="cloudInfo" role="status" hidden></div>
     <main>
       <aside id="nav">
         <h2>訓練日期 <small>12/25 – 01/11</small></h2>
@@ -98,8 +105,9 @@
       <p id="cue"></p>
       <p class="note" id="safe"></p>
     </dialog>
-    <script src="plan.js?v=pace1"></script>
+    <script src="plan.js?v=archive2"></script>
     <script src="moves.js?v=winter3"></script>
-    <script src="app.js?v=pace1"></script>
+    <script src="archive.js?v=archive2"></script>
+    <script src="app.js?v=archive2"></script>
   </body>
 </html>

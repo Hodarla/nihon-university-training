@@ -749,3 +749,22 @@ aside {
   font-size: 16px;
   width: 100%;
 }
+
+#archive,#cloud{font-size:14px;padding:8px 10px;min-height:42px;border-radius:10px;background:#25425b;color:white}
+#cloud{background:#b7eee4;color:#103f43}
+#cloudInfo{padding:9px 14px;text-align:center;background:#d7f5ed;color:#17404a;font-size:14px}
+#book{width:min(94vw,630px);padding:0 18px 20px}
+#book .top{position:sticky;top:0;background:white;padding:14px 0;border-bottom:1px solid #dbe5ec;z-index:1}
+#book h2{font-size:21px}
+#book h3{font-size:17px;margin:18px 0 6px}
+#book a,#book button:not(.top button){display:inline-block;background:#106c69;color:white;padding:10px 14px;border-radius:10px;text-decoration:none;margin:5px 4px 5px 0;font-weight:bold}
+#book details{border-bottom:1px solid #dbe5ec;padding:12px 0}
+#book summary{cursor:pointer;font-weight:700}
+#book p{font-size:15px;margin:7px 0}
+#book .splits{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.splits div{border-radius:10px;padding:8px;background:#eef5f7;text-align:center}
+.splits b{display:block;color:#106c69}
+#book .hero{margin-top:14px;padding:16px}
+@media(max-width:480px){header strong{font-size:14px}#cloud,#archive{font-size:13px;padding:7px}header>div{gap:5px}}
+@media(max-width:355px){header strong i{display:none}}
+@media print{#cloudInfo,#archive,#cloud{display:none}}

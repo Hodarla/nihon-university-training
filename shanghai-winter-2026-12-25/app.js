@@ -1,7 +1,7 @@
 const key = "shanghai-public-plan-20261225-v1";
 let store = {};
 try {
-  store = JSON.parse(localStorage.getItem(key) || "{}") || {};
+  store = privateMode ? {} : JSON.parse(localStorage.getItem(key) || "{}") || {};
 } catch {
   store = null;
 }
@@ -18,6 +18,7 @@ let current = days[0];
 function save() {
   try {
     if (!store) throw Error();
+    if(privateMode) return draft();
     localStorage.setItem(key, JSON.stringify(store));
     const s = $("status");
     if (s) s.textContent = "已儲存於此裝置";
@@ -299,6 +300,7 @@ function render() {
   refreshDates();
   enhance(d);
   $("save").onclick = save;
+  connectJournal();
   $("print").onclick = () => print();
   $("export").onclick = () => {
     let a = document.createElement("a");
@@ -726,7 +728,7 @@ addEventListener("hashchange", () => {
   dayTimer();
 });
 addEventListener("storage", (e) => {
-  if (e.key === key && e.newValue) {
+  if (!privateMode && e.key === key && e.newValue) {
     try {
       store = JSON.parse(e.newValue);
       render();
@@ -735,6 +737,7 @@ addEventListener("storage", (e) => {
 });
 render();
 dayTimer();
+startJournal();
 let rig,
   request,
   serial = 0;
