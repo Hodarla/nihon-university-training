@@ -739,3 +739,127 @@ aside {
     display: none;
   }
 }
+.wellness h2 {
+  font-size: 1.12rem;
+  margin: 0 0 10px;
+}
+.wellness details {
+  margin: 8px 0 0;
+  background: transparent;
+  padding: 0;
+  border: none;
+}
+.wellness summary {
+  padding: 11px 0;
+  cursor: pointer;
+  color: #145660;
+  font-weight: 700;
+}
+.wellness label {
+  display: block;
+  min-width: 0;
+  margin: 5px 0;
+  font-weight: 600;
+  font-size: 15px;
+}
+.wellness :is(select, input) {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  margin-top: 4px;
+}
+.wellGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 10px;
+}
+.jumps {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.privacy,
+.wellness details p {
+  font-size: 14px;
+  color: #486075;
+}
+#signal {
+  padding: 12px 14px;
+  background: #edf4fa;
+  border-radius: 12px;
+  color: #183652;
+  font-size: 15px;
+  line-height: 1.55;
+}
+#signal strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  margin-bottom: 3px;
+}
+#signal strong:before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--lamp, #8194a6);
+  box-shadow: 0 0 0 3px #ffffffba;
+}
+#signal[data-level="green"] {
+  background: #def6ed;
+  --lamp: #078352;
+}
+#signal[data-level="yellow"] {
+  background: #fff5c2;
+  --lamp: #e4b000;
+}
+#signal[data-level="orange"] {
+  background: #ffe6cf;
+  --lamp: #e8650c;
+}
+#signal[data-level="red"] {
+  background: #ffe0e4;
+  --lamp: #c9233b;
+}
+#recent button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 5px 0;
+  font-size: 14px;
+}
+#steps button {
+  min-width: 0;
+}
+#steps button[data-level] {
+  border-bottom: 3px solid var(--lamp, #9aaebb);
+}
+#steps button[data-level="red"] {
+  --lamp: #c9233b;
+}
+#steps button[data-level="orange"] {
+  --lamp: #e8650c;
+}
+#steps button[data-level="yellow"] {
+  --lamp: #e4b000;
+}
+#steps button[data-level="green"] {
+  --lamp: #078352;
+}
+@media print {
+  .wellness {
+    display: none;
+  }
+}
+.record .speed {
+  grid-column: 2/-1;
+}
+.speed input {
+  font-size: 16px;
+  width: 100%;
+}
+.wellness input:invalid {
+  border: 2px solid #b33;
+}
+.wellness {
+  scroll-margin-top: 155px;
+}

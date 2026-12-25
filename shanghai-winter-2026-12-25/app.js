@@ -73,15 +73,20 @@ function render() {
     d.level +
     "</div><h1>" +
     esc(d.title) +
-    "</h1><p>上午10:00｜" +
+    (d.level === "休息" || d.am.startsWith("排休")
+      ? "</h1><p>上午｜"
+      : "</h1><p>上午10:00｜") +
     esc(d.am) +
     "</p><p>" +
     (d.level === "休息"
       ? "今日不補課、不追加高強度。"
-      : "下午15:00｜熱身20分鐘 → 主課 → 收操10–15分鐘") +
+      : d.firstStrength
+        ? "下午15:00｜熱身 → 重量兩循環 → 恢復與再熱身 → 容量跑 → 收操"
+        : "下午15:00｜熱身20分鐘 → 主課 → 收操10–15分鐘") +
     "</p><p><strong>今日重點：</strong>" +
     esc(d.goal || "") +
     "</p></section>";
+  h += monitorHTML();
   if (d.level !== "休息") {
     h +=
       '<section class="panel"><h2>課前與熱身</h2><p>' +
@@ -186,6 +191,14 @@ function render() {
                   check("s" + i + "-" + j) +
                   input("kg" + i + "-" + j, "第" + (j + 1) + "組重量/完成") +
                   input("sr" + i + "-" + j, "RPE", "number") +
+                  (d.rounds
+                    ? '<div class="speed">' +
+                      input(
+                        "speed" + i + "-" + j,
+                        "速度／品質（選填，如穩定、減速）",
+                      ) +
+                      "</div>"
+                    : "") +
                   "</div>",
               ).join("") +
               "</div>",
@@ -209,9 +222,20 @@ function render() {
       el.addEventListener("input", () => {
         if (!store) return save();
         store[d.date] ??= {};
+        const station = /^(?:kg|sr|s)([0-6])-[01]$/.exec(el.dataset.k);
+        if (station && d.rounds) {
+          const i = station[1],
+            log = store[d.date];
+          log["revision" + i] ??= [0, 1, 2].some((j) =>
+            ["s", "kg", "sr"].some((k) => log[k + i + "-" + j]),
+          )
+            ? "legacy"
+            : "winter3";
+        }
         store[d.date][el.dataset.k] =
           el.type === "checkbox" ? el.checked : el.value;
         save();
+        if (el.closest(".wellness")) updateMonitor();
         refreshDates();
         progress();
       }),
@@ -304,18 +328,23 @@ function enhance(d) {
   $("choose").value = d.date;
   $("prev").disabled = d === days[0];
   $("next").disabled = d === days.at(-1);
-  const sections = all(".panel", $("view"));
+  const sections = all(".panel:not(.wellness)", $("view"));
+  const wellness = document.querySelector(".wellness");
   $("steps").replaceChildren();
-  for (const s of sections) {
+  for (const s of [wellness, ...sections]) {
     const b = document.createElement("button");
     b.textContent = {
+      每日運動科學監控: "監控",
       課前與熱身: "熱身",
       跑步主課: "跑步",
       跑跳技術: "跑跳",
       "重量／全身素質": "肌力",
       訓練紀錄: "紀錄",
     }[s.firstChild.textContent];
-    b.onclick = () => s.scrollIntoView();
+    b.onclick = () => {
+      if (s === wellness) $("survey").open = true;
+      s.scrollIntoView();
+    };
     $("steps").append(b);
     s.tab = b;
   }
@@ -330,7 +359,16 @@ function enhance(d) {
       guide.innerHTML =
         "<strong>每輪 7 站，共 " +
         d.rounds +
-        ' 輪</strong><p>每輪依序做第 1 至 7 站，每站完成標示次數後再換站。點下方輪次可跳到未完成的站。保留配對休息，動作品質下降就減量，不補做。</p><div id="rounds"></div>';
+        ' 輪</strong><p>每輪依序做第 1 至 7 站，次數為上限，明顯減速或姿勢變形就停。點下方輪次可跳到未完成的站。保留配對休息，動作品質下降就減量，不補做。</p><div id="rounds"></div>';
+      if (d.firstStrength)
+        guide.insertAdjacentHTML(
+          "beforeend",
+          "<details><summary>主站選重與速度控制</summary><p>僅供有可靠 1RM 紀錄、技術熟練且經教練確認時參考。" +
+            (d.day === "一" && d.date === "2026-12-28"
+              ? "背蹲約 75–82.5%"
+              : "前蹲約 70–80%") +
+            "，地板推舉約 70–80%。先用輕重量熱身，以當日 RPE 與動作品質為先。若有測速器，教練可試用組內相對最快一次下降 10–15% 作為停組提醒。無儀器時記錄體感與姿勢，不估算百分比。</p></details>",
+        );
       panel.querySelector(".note").after(guide);
       for (let round = 1; round <= d.rounds; round++) {
         const button = document.createElement("button");
@@ -392,7 +430,8 @@ function enhance(d) {
           (el.querySelector("[type=checkbox]").ariaLabel =
             "完成" + d.drills[i][0]),
       );
-    clips(document.querySelector(".hero p"), morning(d.am));
+    if (morning(d.am).length)
+      clips(document.querySelector(".hero p"), morning(d.am));
     clips(
       sections[0].querySelector("p"),
       ["一", "五"].includes(d.day)
@@ -430,7 +469,37 @@ function enhance(d) {
             : amount.replace(/^\d+輪，/, "").replace(/^每側/, "每輪每側")) +
           "｜" +
           d.strength[i][2];
-      clips(el.querySelector("p"), strengthMoves(title));
+      const ids = strengthMoves(title);
+      if (d.firstStrength && ids[0] === "rdl") ids.push("slowRdl");
+      clips(el.querySelector("p"), ids);
+      if (d.day === "三" && (i === 3 || i === 5)) {
+        const alt = document.createElement("div");
+        alt.innerHTML =
+          "<p>" +
+          (i === 3
+            ? "教練選配 · 上午投擲量低且肩肘無不適時，可用輕藥球側拋每側 3 次取代轉體。"
+            : "教練選配 · 可用單側負重站立每側 15 秒取代鳥狗式。") +
+          "每組擇一，在完成量註明，不加組。</p>";
+        clips(alt.firstChild, [i === 3 ? "sideToss" : "suitcase"]);
+        el.querySelector(".clips").after(alt);
+      }
+      if (d.rounds) {
+        const labels = previousPairs[d.date]?.[i];
+        if (
+          labels &&
+          rec("revision" + i) !== "winter3" &&
+          [0, 1, 2].some((j) =>
+            ["s", "kg", "sr"].some((k) => rec(k + i + "-" + j)),
+          )
+        ) {
+          const old = document.createElement("small");
+          old.textContent =
+            "修訂前此站為「" +
+            labels +
+            "」。原欄位沿用，舊紀錄依當時課表解讀。";
+          el.querySelector("h3").after(old);
+        }
+      }
       if (d.rounds === 2) {
         const oldDone = rec("s" + i + "-2"),
           oldLoad = rec("kg" + i + "-2"),
@@ -484,6 +553,12 @@ function enhance(d) {
           (circuit || d.rounds ? "輪" : "組");
       });
     });
+    if (d.firstStrength) {
+      const run = sections[1],
+        strength = sections.at(-2);
+      run.before(strength);
+      run.tab.before(strength.tab);
+    }
     if (d.run?.sets === 2) {
       const group = all(".run-group")[1];
       group.dataset.extra = "1";
@@ -495,6 +570,7 @@ function enhance(d) {
     $("export").disabled = true;
     $("warning").hidden = false;
   }
+  updateMonitor();
   progress();
   highlight();
 }
@@ -504,10 +580,13 @@ function progress() {
     done = base.filter((e) => e.checked).length,
     extra = list.filter((e) => e.checked).length - done;
   if (current.rounds || current.strNote?.includes("輪"))
-    base.sort(
-      (a, b) =>
-        Number(a.closest(".record")?.dataset.round || 0) -
-        Number(b.closest(".record")?.dataset.round || 0),
+    base.sort((a, b) =>
+      current.firstStrength && a.closest(".panel") !== b.closest(".panel")
+        ? a.closest(".runrow")
+          ? 1
+          : -1
+        : Number(a.closest(".record")?.dataset.round || 0) -
+          Number(b.closest(".record")?.dataset.round || 0),
     );
   if (current.rounds)
     all("#rounds button").forEach((b, i) => {
@@ -601,13 +680,15 @@ $("toggle").onclick = $("start").onclick = () => {
 };
 function dayTimer() {
   setTime(
-    current.run?.shoe === "釘鞋"
-      ? 360
-      : current.run?.rest === "90秒"
-        ? 90
-        : current.drills?.[0][1].includes("90秒")
+    current.firstStrength
+      ? 180
+      : current.run?.shoe === "釘鞋"
+        ? 360
+        : current.run?.rest === "90秒"
           ? 90
-          : 60,
+          : current.drills?.[0][1].includes("90秒")
+            ? 90
+            : 60,
   );
 }
 setInterval(tick, 200);
@@ -724,6 +805,7 @@ async function showMove(id) {
     "hurdle",
     "three",
     "two",
+    "sideToss",
     "approach",
     "returnRun",
     "accel",
@@ -759,7 +841,7 @@ async function showMove(id) {
   const controls = all("#demo .controls button,#seek,#poses button");
   controls.forEach((b) => (b.disabled = true));
   try {
-    rig ??= await import("./rig.js?v=bunny2");
+    rig ??= await import("./rig.js?v=winter3");
     if (token !== serial || !$("demo").open) return;
     rig.mount($("stage"));
     zoom.disabled = false;

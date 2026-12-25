@@ -522,6 +522,11 @@ const floors = "floor bird bug bridge back ytw plank copen rotate push".split(
 );
 const wide = "jav over shot chest broad box approach hurdle high".split(" ");
 export function frame(id, t, angle, measureOnly = false, close = false) {
+  if (id === "slowRdl") {
+    // Three seconds down, 1.5 seconds up at normal playback.
+    id = "rdl";
+    t = t <= 2 / 3 ? t * 0.75 : 0.5 + 1.5 * (t - 2 / 3);
+  }
   idx = 0;
   const audit = [];
   const is = (...ids) => ids.includes(id),
@@ -541,7 +546,48 @@ export function frame(id, t, angle, measureOnly = false, close = false) {
     extent = 2.34;
   const settle = smooth(t / 0.23) * (1 - smooth((t - 0.81) / 0.19));
   const motion = sports.includes(id) ? sportPose(id, t, env) : null;
-  if (motion) {
+  let pelvisTurn = 0,
+    hands;
+  const wind = smooth(t / 0.28),
+    turn = smooth((t - 0.3) / 0.4);
+  if (is("soleus")) {
+    hip.set(0, 0.832 + 0.069 * settle, -0.067 + 0.022 * settle);
+    lean = 0.14;
+    for (const x of [-0.36, 0.36])
+      block(x, 0.635, 0.595, 0.047, 1.27, 0.047, steel);
+    block(0, 1.245, 0.595, 0.79, 0.044, 0.045, blue);
+  } else if (is("suitcase")) {
+    hip.y -= 0.014 * (1 - settle);
+    lean = 0.008 * sin(u);
+  } else if (is("sideToss")) {
+    const drive = smooth((t - 0.27) / 0.345);
+    hip.set(
+      -0.116 * wind + 0.216 * drive,
+      0.886 - 0.095 * wind + 0.113 * drive,
+      0,
+    );
+    pelvisTurn = -0.47 * wind + 1.31 * drive;
+    yaw = -0.84 * wind + 2.05 * turn;
+    lean = 0.13 * (wind - drive);
+    const reach =
+      0.33 +
+      0.244 * smooth((t - 0.42) / 0.225) -
+      0.14 * smooth((t - 0.7) / 0.3);
+    hands = add(
+      hip,
+      sin(yaw) * reach,
+      0.27 - 0.137 * wind + 0.316 * turn - 0.14 * smooth((t - 0.72) / 0.28),
+      cos(yaw) * reach,
+    );
+    // Continue along the release tangent; after leaving the frame the ball is no longer drawn.
+    const dt = max(0, t - 0.62) * 3.8;
+    ballPos =
+      t <= 0.62
+        ? hands
+        : V(0.577 + 2.93 * dt, 1.32 + 1.46 * dt, 0.307 - 1.89 * dt);
+    ballPos.y -= 4.905 * dt * dt;
+    if (dt < 0.43) dot(ballPos, 0.125, orange);
+  } else if (motion) {
     hip = motion.hip;
     lean = motion.lean;
     yaw = motion.yaw;
@@ -701,7 +747,11 @@ export function frame(id, t, angle, measureOnly = false, close = false) {
   const pelvic =
     floor && is("plank", "rotate", "copen")
       ? up
-      : V(cos(motion?.pelvis || 0), 0, -sin(motion?.pelvis || 0));
+      : V(
+          cos(motion?.pelvis || pelvisTurn),
+          0,
+          -sin(motion?.pelvis || pelvisTurn),
+        );
   const headAxis = shoulder.clone().sub(hip).normalize();
   if (is("bridge")) headAxis.set(0, 0, -1);
   if (!floor) {
@@ -735,7 +785,42 @@ export function frame(id, t, angle, measureOnly = false, close = false) {
       toe = V(0, 0, 0.17),
       kPole = V(0.08 * s, 0, 1),
       ePole = V(s * 0.35, 0, -1);
-    if (motion) {
+    if (is("soleus")) {
+      const tilt = 0.4 * settle;
+      toe.set(0, -sin(tilt) * 0.17, cos(tilt) * 0.17);
+      A.y = 0.075 * cos(tilt) + 0.206 * sin(tilt);
+      A.z = 0.206 * (1 - cos(tilt)) + 0.075 * sin(tilt);
+      W.set(S.x, 1.245, 0.595);
+      ePole.set(0.22 * s, -1, 0);
+    } else if (is("suitcase")) {
+      if (R) {
+        W = add(S, -0.129, -0.632, 0.033);
+        rod(add(W, 0, 0, -0.128), add(W, 0, 0, 0.128), 0.023, steel);
+        for (const end of [-1, 1])
+          rod(
+            add(W, 0, 0, 0.086 * end),
+            add(W, 0, 0, 0.147 * end),
+            0.094,
+            orange,
+          );
+      } else W = add(S, 0.107, -0.606, 0.14);
+    } else if (is("sideToss")) {
+      W = hands.clone().addScaledVector(across, 0.123 * s);
+      ePole.set(s * 0.35, -1, -0.25);
+      A.x = s * 0.26;
+      const pivot = smooth((t - 0.34) / 0.3);
+      if (R) {
+        A.y += 0.064 * pivot;
+        A.x -= 0.134 * pivot;
+        A.z += 0.077 * pivot;
+        toe.set(
+          0.17 * sin(0.98 * pivot),
+          -0.065 * pivot,
+          0.17 * cos(0.98 * pivot),
+        );
+      } else toe.x = 0.062;
+      kPole.set(R ? 0.96 * pivot - 0.2 : 0.46, 0, 1);
+    } else if (motion) {
       const limb = motion.limb(s, H, S);
       A = limb.A;
       K = limb.K;
@@ -919,7 +1004,17 @@ export function frame(id, t, angle, measureOnly = false, close = false) {
     }
     K ??= joint(H, A, kPole, 0.445);
     E ??= joint(S, W, ePole, 0.325);
-    limbs(H, K, A, S, E, W, toe, s, !!gear || !!ballPos);
+    limbs(
+      H,
+      K,
+      A,
+      S,
+      E,
+      W,
+      toe,
+      s,
+      !!gear || !!ballPos || is("soleus", "suitcase"),
+    );
     audit.push({ H, K, A, S, E, W, toe });
   }
   if (measureOnly) return audit;
