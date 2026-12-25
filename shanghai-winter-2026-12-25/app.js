@@ -80,8 +80,8 @@ function render() {
     "</p><p>" +
     (d.level === "休息"
       ? "今日不補課、不追加高強度。"
-      : d.firstStrength
-        ? "下午15:00｜熱身 → 重量兩循環 → 恢復與再熱身 → 容量跑 → 收操"
+      : d.capacityDay
+        ? "下午15:00｜熱身 → 200m 容量間歇 → 恢復與輕重量熱身 → 重量兩循環 → 收操"
         : "下午15:00｜熱身20分鐘 → 主課 → 收操10–15分鐘") +
     "</p><p><strong>今日重點：</strong>" +
     esc(d.goal || "") +
@@ -360,7 +360,7 @@ function enhance(d) {
         "<strong>每輪 7 站，共 " +
         d.rounds +
         ' 輪</strong><p>每輪依序做第 1 至 7 站，次數為上限，明顯減速或姿勢變形就停。點下方輪次可跳到未完成的站。保留配對休息，動作品質下降就減量，不補做。</p><div id="rounds"></div>';
-      if (d.firstStrength)
+      if (d.capacityDay)
         guide.insertAdjacentHTML(
           "beforeend",
           "<details><summary>主站選重與速度控制</summary><p>僅供有可靠 1RM 紀錄、技術熟練且經教練確認時參考。" +
@@ -470,7 +470,7 @@ function enhance(d) {
           "｜" +
           d.strength[i][2];
       const ids = strengthMoves(title);
-      if (d.firstStrength && ids[0] === "rdl") ids.push("slowRdl");
+      if (d.capacityDay && ids[0] === "rdl") ids.push("slowRdl");
       clips(el.querySelector("p"), ids);
       if (d.day === "三" && (i === 3 || i === 5)) {
         const alt = document.createElement("div");
@@ -553,12 +553,6 @@ function enhance(d) {
           (circuit || d.rounds ? "輪" : "組");
       });
     });
-    if (d.firstStrength) {
-      const run = sections[1],
-        strength = sections.at(-2);
-      run.before(strength);
-      run.tab.before(strength.tab);
-    }
     if (d.run?.sets === 2) {
       const group = all(".run-group")[1];
       group.dataset.extra = "1";
@@ -580,13 +574,10 @@ function progress() {
     done = base.filter((e) => e.checked).length,
     extra = list.filter((e) => e.checked).length - done;
   if (current.rounds || current.strNote?.includes("輪"))
-    base.sort((a, b) =>
-      current.firstStrength && a.closest(".panel") !== b.closest(".panel")
-        ? a.closest(".runrow")
-          ? 1
-          : -1
-        : Number(a.closest(".record")?.dataset.round || 0) -
-          Number(b.closest(".record")?.dataset.round || 0),
+    base.sort(
+      (a, b) =>
+        Number(a.closest(".record")?.dataset.round || 0) -
+        Number(b.closest(".record")?.dataset.round || 0),
     );
   if (current.rounds)
     all("#rounds button").forEach((b, i) => {
@@ -680,15 +671,13 @@ $("toggle").onclick = $("start").onclick = () => {
 };
 function dayTimer() {
   setTime(
-    current.firstStrength
-      ? 180
-      : current.run?.shoe === "釘鞋"
-        ? 360
-        : current.run?.rest === "90秒"
+    current.run?.shoe === "釘鞋"
+      ? 360
+      : current.run?.rest === "90秒"
+        ? 90
+        : current.drills?.[0][1].includes("90秒")
           ? 90
-          : current.drills?.[0][1].includes("90秒")
-            ? 90
-            : 60,
+          : 60,
   );
 }
 setInterval(tick, 200);
