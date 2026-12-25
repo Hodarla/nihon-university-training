@@ -1,0 +1,618 @@
+const key = "shanghai-public-plan-20261225-v1";
+let store = {};
+try {
+  store = JSON.parse(localStorage.getItem(key) || "{}") || {};
+} catch {
+  store = null;
+}
+const $ = (id) => document.getElementById(id);
+const esc = (v) =>
+  String(v ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+let current = days[0];
+function save() {
+  try {
+    if (!store) throw Error();
+    localStorage.setItem(key, JSON.stringify(store));
+    const s = $("status");
+    if (s) s.textContent = "已儲存於此裝置";
+    $("warning").hidden = true;
+  } catch {
+    const s = $("status");
+    if (s) s.textContent = "本機儲存失敗，請匯出紀錄";
+    $("warning").hidden = false;
+  }
+}
+function rec(k) {
+  return store?.[current.date]?.[k] ?? "";
+}
+function input(k, ph, type = "text") {
+  return (
+    '<input aria-label="' +
+    esc(ph) +
+    '" data-k="' +
+    k +
+    '" type="' +
+    type +
+    '" ' +
+    (type === "number" ? 'min="0" step="0.01"' : "") +
+    ' placeholder="' +
+    esc(ph) +
+    '" value="' +
+    esc(rec(k)) +
+    '">'
+  );
+}
+function check(k) {
+  return (
+    '<input aria-label="完成" type="checkbox" data-k="' +
+    k +
+    '" ' +
+    (rec(k) === true ? "checked" : "") +
+    ">"
+  );
+}
+function render() {
+  let d =
+    days.find((x) => x.date === location.hash.slice(1)) || today || days[0];
+  current = d;
+  document
+    .querySelectorAll(".session")
+    .forEach((b) => b.classList.toggle("active", b.dataset.date === d.date));
+  let h =
+    '<section class="hero"><div class="eyebrow">' +
+    d.date +
+    " 星期" +
+    d.day +
+    "｜" +
+    d.level +
+    "</div><h1>" +
+    esc(d.title) +
+    "</h1><p>上午10:00｜" +
+    esc(d.am) +
+    "</p><p>" +
+    (d.level === "休息"
+      ? "今日不補課、不追加高強度。"
+      : "下午15:00｜熱身20分鐘 → 主課 → 收操10–15分鐘") +
+    "</p><p><strong>今日重點：</strong>" +
+    esc(d.goal || "") +
+    "</p></section>";
+  if (d.level !== "休息") {
+    h +=
+      '<section class="panel"><h2>課前與熱身</h2><p>' +
+      (d.day === "一" || d.day === "五"
+        ? "慢跑800m → 動態伸展5分鐘 → 雙腳連續小跳20m×2 → A-Skip 30m×2 → 跨步跳30m×2 → 直膝跑30m×2 → 高抬腿跑30m×2 → 直膝跑→小步跑→高抬腿跑60m×2 → 漸進加速60m×2。依當日恢復調整跨步跳；有安排釘鞋時，換鞋後漸進適應。重量課先做輕負荷熱身組。"
+        : "輕鬆跑、動態伸展、髖踝活動、跑步基本動作；逐步提高速度。重量課先做輕負荷熱身組。") +
+      '</p><p class="note">尖銳疼痛、暈眩、跑姿或落地失控立即停止。疲勞明顯時減量，不補未完成組數。</p><label>課前狀態 ' +
+      input("ready", "恢復感受／備註") +
+      "</label></section>";
+    if (d.run) {
+      let r = d.run;
+      h +=
+        '<section class="panel"><h2>跑步主課</h2><div class="metricgrid"><div class="metric"><small>距離與趟數</small><b>' +
+        r.dist +
+        "m × " +
+        r.reps +
+        " × " +
+        r.sets +
+        '組</b></div><div class="metric"><small>總量</small><b>' +
+        r.dist * r.reps * r.sets +
+        'm</b></div><div class="metric"><small>配速</small><b>' +
+        esc(r.pace) +
+        '</b></div><div class="metric"><small>休息</small><b>' +
+        esc(r.rest) +
+        "</b></div></div><p>" +
+        esc(r.shoe) +
+        "｜" +
+        esc(r.note) +
+        "</p>";
+      for (let g = 0; g < r.sets; g++) {
+        if (r.sets > 1)
+          h +=
+            '<div class="run-group"><h3>第' +
+            (g + 1) +
+            "組｜" +
+            r.dist +
+            "m × " +
+            r.reps +
+            "趟</h3><p><small>本組總量 " +
+            r.dist * r.reps +
+            "m</small></p>";
+        for (let j = 0; j < r.reps; j++) {
+          let i = g * r.reps + j;
+          h +=
+            '<div class="runrow"><b>' +
+            (j + 1) +
+            "趟</b>" +
+            input("run" + i, "實際秒數", "number") +
+            input("rpe" + i, "RPE", "number") +
+            check("rd" + i) +
+            "</div>";
+        }
+        if (r.sets > 1) {
+          h += "</div>";
+          if (g < r.sets - 1) h += '<p class="note">組間休息5分鐘</p>';
+        }
+      }
+      h += "</section>";
+    }
+    if (d.drills) {
+      h +=
+        '<section class="panel"><h2>跑跳技術</h2>' +
+        d.drills
+          .map(
+            (x, i) =>
+              '<div class="item"><h3>' +
+              esc(x[0]) +
+              "</h3><p>" +
+              esc(x[1]) +
+              "｜" +
+              esc(x[2]) +
+              '</p><div class="record">' +
+              check("dd" + i) +
+              input("dr" + i, "完成趟數", "number") +
+              input("dn" + i, "動作品質") +
+              "</div></div>",
+          )
+          .join("") +
+        "</section>";
+    }
+    if (d.strength) {
+      h +=
+        '<section class="panel"><h2>重量／全身素質</h2><p class="note">' +
+        esc(d.strNote) +
+        "</p>" +
+        d.strength
+          .map(
+            (x, i) =>
+              '<div class="item"><h3>' +
+              (i + 1) +
+              ". " +
+              esc(x[0]) +
+              "</h3><p>" +
+              esc(x[1]) +
+              "｜" +
+              esc(x[2]) +
+              "</p>" +
+              Array.from(
+                { length: x[1].startsWith("2–3") ? 3 : 2 },
+                (_, j) =>
+                  '<div class="record">' +
+                  check("s" + i + "-" + j) +
+                  input("kg" + i + "-" + j, "第" + (j + 1) + "組重量/完成") +
+                  input("sr" + i + "-" + j, "RPE", "number") +
+                  "</div>",
+              ).join("") +
+              "</div>",
+          )
+          .join("") +
+        "</section>";
+    }
+  }
+  h +=
+    '<section class="panel"><h2>訓練紀錄</h2><label>實際分鐘 ' +
+    input("minutes", "分鐘", "number") +
+    "</label><label>課後RPE " +
+    input("sessionRpe", "1–10", "number") +
+    '</label><label>教練／選手備註<textarea data-k="notes" placeholder="完成狀況、調整、恢復">' +
+    esc(rec("notes")) +
+    '</textarea></label><p class="note">紀錄只儲存在此瀏覽器，不傳至 GitHub 或雲端；換裝置需自行匯出備份。公開頁面不含私人實測紀錄。</p><button id="export">匯出本機 JSON</button> <button id="print">列印／PDF</button></section><div class="savebar"><span id="status">本機紀錄</span><button id="save">儲存紀錄</button></div>';
+  $("view").innerHTML = h;
+  $("view")
+    .querySelectorAll("[data-k]")
+    .forEach((el) =>
+      el.addEventListener("input", () => {
+        if (!store) return save();
+        store[d.date] ??= {};
+        store[d.date][el.dataset.k] =
+          el.type === "checkbox" ? el.checked : el.value;
+        save();
+        progress();
+      }),
+    );
+  enhance(d);
+  $("save").onclick = save;
+  $("print").onclick = () => print();
+  $("export").onclick = () => {
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(store, null, 2)], { type: "application/json" }),
+    );
+    a.download = "training-local-records.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+}
+const dateNow = new Date(),
+  today = days.find(
+    (d) =>
+      d.date ===
+      [
+        dateNow.getFullYear(),
+        String(dateNow.getMonth() + 1).padStart(2, "0"),
+        String(dateNow.getDate()).padStart(2, "0"),
+      ].join("-"),
+  );
+const all = (s, root = document) => Array.from(root.querySelectorAll(s));
+function go(d) {
+  if (d) location.hash = d.date;
+}
+days.forEach((d, i) => {
+  let b = document.createElement("button");
+  b.className = "session";
+  b.dataset.date = d.date;
+  b.innerHTML =
+    "<b>" +
+    d.date.slice(5).replace("-", "/") +
+    "　週" +
+    d.day +
+    "</b><small>" +
+    esc(d.title) +
+    "</small>";
+  b.onclick = () => go(d);
+  $("nav").append(b);
+  $("choose").add(
+    new Option(
+      d.date.slice(5).replace("-", "/") +
+        " 週" +
+        d.day +
+        " · " +
+        (d.level === "休息" ? "休息" : "第 " + (i + 1) + " 天"),
+      d.date,
+    ),
+  );
+});
+$("choose").onchange = (e) => (location.hash = e.target.value);
+$("today").disabled = !today;
+$("today").onclick = () => go(today);
+$("prev").onclick = () => go(days[days.indexOf(current) - 1]);
+$("next").onclick = () => go(days[days.indexOf(current) + 1]);
+function clips(root, names) {
+  const box = document.createElement("div");
+  box.className = "clips";
+  for (const id of names) {
+    const b = document.createElement("button");
+    b.dataset.move = id;
+    b.textContent = moves[id][0];
+    b.onclick = () => showMove(id);
+    box.append(b);
+  }
+  root.after(box);
+}
+function enhance(d) {
+  $("choose").value = d.date;
+  $("prev").disabled = d === days[0];
+  $("next").disabled = d === days.at(-1);
+  const sections = all(".panel", $("view"));
+  $("steps").replaceChildren();
+  for (const s of sections) {
+    const b = document.createElement("button");
+    b.textContent = {
+      課前與熱身: "熱身",
+      跑步主課: "跑步",
+      跑跳技術: "跑跳",
+      "重量／全身素質": "肌力",
+      訓練紀錄: "紀錄",
+    }[s.firstChild.textContent];
+    b.onclick = () => s.scrollIntoView();
+    $("steps").append(b);
+    s.tab = b;
+  }
+  if (d.strength) {
+    const circuit = d.strNote.includes("輪");
+    sections[0].insertAdjacentHTML(
+      "beforeend",
+      "<small>勾選每趟跑步、每項技術或每組肌力，底部會更新進度。點時間調整倒數。" +
+        (d.run?.sets === 2 ||
+        d.strength.some((x) => x[1].startsWith("2–3")) ||
+        d === days.at(-1)
+          ? "「＋」另計選做，不必為了達標補做。"
+          : "") +
+        "</small>",
+    );
+    if (d.run)
+      all(".runrow", sections[1]).forEach(
+        (row, i) =>
+          (row.querySelector("[type=checkbox]").ariaLabel =
+            "完成第" +
+            (Math.floor(i / d.run.reps) + 1) +
+            "組第" +
+            ((i % d.run.reps) + 1) +
+            "趟"),
+      );
+    if (d.drills)
+      all(".item", sections[1]).forEach(
+        (el, i) =>
+          (el.querySelector("[type=checkbox]").ariaLabel =
+            "完成" + d.drills[i][0]),
+      );
+    clips(document.querySelector(".hero p"), morning(d.am));
+    clips(
+      sections[0].querySelector("p"),
+      ["一", "五"].includes(d.day)
+        ? [
+            "jog",
+            "swing",
+            "pogo",
+            "skip",
+            "bound",
+            "straight",
+            "knees",
+            "switchRun",
+            "accel",
+          ]
+        : ["jog", "swing", "hip", "ankle", "skip"],
+    );
+    if (d.run)
+      clips(sections[1].querySelector("p"), [
+        d.run.dist === 100
+          ? "returnRun"
+          : d.run.shoe === "釘鞋"
+            ? "sprint"
+            : "tempo",
+      ]);
+    if (d.drills)
+      all(".item", sections[1]).forEach((el, i) =>
+        clips(el.querySelector("p"), [drills[d.drills[i][0]]]),
+      );
+    all(".item", sections.at(-2)).forEach((el, i) => {
+      clips(el.querySelector("p"), strengthMoves(d.strength[i][0]));
+      all(".record", el).forEach((row, j) => {
+        if (circuit) {
+          row.dataset.round = j + 1;
+          row.querySelector("[data-k^=kg]").placeholder =
+            "第" + (j + 1) + "輪完成量";
+        }
+        const optional = j === 2 || (d === days.at(-1) && j === 1);
+        if (optional) {
+          row.dataset.extra = "1";
+          row.insertAdjacentHTML(
+            "beforebegin",
+            "<small>第 " + (j + 1) + " 組選做 · 依恢復決定</small>",
+          );
+        }
+        row.querySelector("input").ariaLabel =
+          "完成第" + (i + 1) + "站第" + (j + 1) + "組";
+      });
+    });
+    if (d.run?.sets === 2) {
+      const group = all(".run-group")[1];
+      group.dataset.extra = "1";
+      group.querySelector("h3").append("（依疲勞調整）");
+    }
+  }
+  if (!store) $("status").textContent = "讀取失敗，已保護原紀錄";
+  if (!store) {
+    $("export").disabled = true;
+    $("warning").hidden = false;
+  }
+  progress();
+  highlight();
+}
+function progress() {
+  let list = all("#view [type=checkbox]"),
+    base = list.filter((e) => !e.closest("[data-extra]")),
+    done = base.filter((e) => e.checked).length,
+    extra = list.filter((e) => e.checked).length - done;
+  if (current.strNote?.includes("輪"))
+    base.sort(
+      (a, b) =>
+        Number(a.closest(".record")?.dataset.round || 0) -
+        Number(b.closest(".record")?.dataset.round || 0),
+    );
+  $("progress").textContent = list.length
+    ? done + " / " + base.length + (extra ? " +" + extra : "")
+    : "休息日";
+  $("progress").title = "基礎完成數／基礎總數 ＋ 選做完成數";
+  $("bar").style.setProperty(
+    "--done",
+    (base.length ? (100 * done) / base.length : 0) + "%",
+  );
+  $("resume").textContent = done === base.length ? "寫紀錄" : "下一項";
+  $("resume").onclick = () => {
+    const e = base.find((e) => !e.checked);
+    all(".target").forEach((r) => r.classList.remove("target"));
+    e?.closest(".runrow,.record")?.classList.add("target");
+    (e?.closest(".runrow,.item") || all(".panel").at(-1)).scrollIntoView();
+  };
+}
+function highlight() {
+  let panels = all("#view .panel");
+  let s =
+    panels.filter((p) => p.getBoundingClientRect().top < 165).at(-1) ||
+    panels[0];
+  for (const p of panels) p.tab.classList.toggle("on", s === p);
+}
+addEventListener("scroll", highlight, { passive: true });
+let duration = 60000,
+  left = duration,
+  end = 0;
+function format(ms) {
+  let n = Math.ceil(ms / 1000);
+  return [Math.floor(n / 60), n % 60]
+    .map((x) => String(x).padStart(2, "0"))
+    .join(":");
+}
+function tick() {
+  if (end) {
+    left = Math.max(0, end - Date.now());
+    if (!left) {
+      end = 0;
+      navigator.vibrate?.([200, 100, 200]);
+    }
+  }
+  $("clock").textContent = left ? "◷ " + format(left) : "時間到";
+  $("big").textContent = format(left);
+  $("toggle").textContent = $("start").textContent = end
+    ? "暫停"
+    : left === 0
+      ? "重來"
+      : left === duration
+        ? "開始"
+        : "繼續";
+}
+function setTime(n) {
+  duration = left = n * 1000;
+  end = 0;
+  $("seconds").value = n;
+  all("#times button").forEach((b) =>
+    b.classList.toggle("on", b.dataset.time == n),
+  );
+  tick();
+}
+for (const n of [30, 45, 60, 78, 90, 120, 180, 300, 360, 480]) {
+  let b = document.createElement("button");
+  b.textContent = n < 100 ? n + " 秒" : n / 60 + " 分";
+  b.dataset.time = n;
+  b.onclick = () => setTime(n);
+  $("times").append(b);
+}
+$("seconds").onchange = (e) =>
+  setTime(Math.min(5999, Math.max(1, Math.round(+e.target.value) || 1)));
+$("clock").onclick = () => {
+  $("hint").textContent =
+    current.level === "休息"
+      ? "今天完全休息。"
+      : (current.run?.rest || current.drills.map((x) => x[1]).join("、")) +
+        "。" +
+        current.strNote;
+  $("timer").showModal();
+};
+$("reset").onclick = () => setTime(duration / 1000);
+$("toggle").onclick = $("start").onclick = () => {
+  tick();
+  end = end ? 0 : Date.now() + (left || duration);
+  tick();
+};
+function dayTimer() {
+  setTime(
+    current.run?.shoe === "釘鞋"
+      ? 360
+      : current.run?.rest === "90秒"
+        ? 90
+        : current.drills?.[0][1].includes("90秒")
+          ? 90
+          : 60,
+  );
+}
+setInterval(tick, 200);
+document.addEventListener("visibilitychange", tick);
+addEventListener("hashchange", () => {
+  render();
+  scrollTo(0, 0);
+  dayTimer();
+});
+addEventListener("storage", (e) => {
+  if (e.key === key && e.newValue) {
+    try {
+      store = JSON.parse(e.newValue);
+      render();
+    } catch {}
+  }
+});
+render();
+dayTimer();
+let rig,
+  request,
+  serial = 0;
+$("demo").onclose = () => {
+  serial++;
+  cancelAnimationFrame(request);
+};
+async function showMove(id) {
+  const token = ++serial;
+  const [name, cue, safe] = moves[id];
+  $("name").textContent = name;
+  $("cue").textContent = cue;
+  $("safe").textContent = safe;
+  $("demo").showModal();
+  $("demo").scrollTop = 0;
+  $("stage").textContent = "載入 3D 示範…";
+  let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    slow = false,
+    loop = true,
+    angle = 3,
+    t = playing ? 0 : 0.4,
+    last = performance.now();
+  const angles = all("#angles button");
+  function sync() {
+    $("play").textContent = playing ? "暫停" : t >= 1 ? "重播" : "播放";
+    $("slow").classList.toggle("on", slow);
+    $("loop").classList.toggle("on", loop);
+    angles.forEach((b, i) => b.classList.toggle("on", angle === i));
+  }
+  const draw = () => {
+    rig.frame(id, t, angle);
+    $("seek").value = t * 1000;
+  };
+  const animate = (now) => {
+    if (token !== serial || !$("demo").open) return;
+    if (playing) {
+      t +=
+        (Math.min(0.1, (now - last) / 1000) * (slow ? 0.5 : 1)) /
+        (id === "switchRun" ? 5 : 2.8);
+      if (t >= 1) {
+        if (loop) t %= 1;
+        else {
+          playing = false;
+          t = 1;
+          sync();
+        }
+      }
+      draw();
+    }
+    last = now;
+    request = requestAnimationFrame(animate);
+  };
+  const controls = all("#demo .controls button,#seek");
+  controls.forEach((b) => (b.disabled = true));
+  try {
+    rig ??= await import("./rig.js");
+    if (token !== serial || !$("demo").open) return;
+    rig.mount($("stage"));
+    draw();
+  } catch (err) {
+    $("stage").textContent =
+      "此裝置無法顯示 3D。請參閱下方文字說明並由教練示範。";
+    console.warn(err);
+    return;
+  }
+  controls.forEach((b) => (b.disabled = false));
+  $("play").onclick = () => {
+    if (t >= 1) t = 0;
+    playing = !playing;
+    sync();
+  };
+  $("slow").onclick = () => {
+    slow = !slow;
+    sync();
+  };
+  $("loop").onclick = () => {
+    loop = !loop;
+    sync();
+  };
+  $("seek").oninput = (e) => {
+    playing = false;
+    t = e.target.value / 1000;
+    draw();
+    sync();
+  };
+  angles.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        angle = i;
+        draw();
+        sync();
+      }),
+  );
+  window.onresize = () => {
+    if (token === serial && $("demo").open) draw();
+  };
+  sync();
+  request = requestAnimationFrame(animate);
+}
