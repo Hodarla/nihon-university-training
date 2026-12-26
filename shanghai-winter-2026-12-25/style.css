@@ -783,3 +783,36 @@ aside {
 #characterDemo .character-play{width:100%;margin:4px 0;background:#e9e3fb;color:#3a3165}
 @media(max-width:580px){header>div{flex-wrap:wrap;gap:5px}header strong{flex:1 1 100%}header #openCharacter,#archive,#cloud{flex:1;font-size:13px;padding:7px}#characterDemo .controls button{font-size:13px;white-space:normal}}
 @media print{#openCharacter,#characterDemo{display:none!important}}
+
+
+/* 2D anime companion — never overlays training inputs. */
+.training-companion {
+  display:grid; grid-template-columns: clamp(108px, 24vw, 180px) minmax(0,1fr);
+  gap:16px; align-items:center; margin:0 0 14px; padding:12px;
+  background:linear-gradient(120deg,#fafaff,#f0edf9);
+  border:1px solid #d9d7e9; border-radius:18px; color:#1f2943;
+}
+.companion-visual {aspect-ratio:1; width:100%; padding:0; overflow:hidden; border:0;
+  background:#adb7d2; border-radius:12px; display:grid;place-items:center;}
+.companion-visual canvas,.anime-stage canvas,#companionMiniCanvas {width:100%;height:100%;object-fit:contain;display:block;}
+.companion-copy h2 {margin:0;font-size:20px;line-height:1.25;letter-spacing:.02em;}
+.companion-copy h2 span {font-size:13px;font-weight:600;color:#68627f;}
+.companion-copy p {margin:5px 0 7px;color:#4b417b;font-weight:700;font-size:14px;}
+.companion-label {font-size:12px;margin:0;color:#655c77;font-weight:600;}
+#companionEra {width:100%;min-height:39px;padding:5px 7px;font-size:14px;background:#fff;border-color:#d7d1e9;}
+.companion-controls {display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;}
+.companion-controls button {min-height:34px;font-size:12px;padding:4px 9px;color:#41346c;border-color:#d7d1e9;background:#fff;white-space:nowrap;}
+#companionAuto[aria-pressed=true] {background:#e5ddfb;border-color:#bdb1e9;}
+#characterStage,.anime-stage {display:grid;place-items:center;overflow:hidden;border-radius:14px;background:#aeb8d1;height:clamp(244px,47dvh,430px);margin:10px 0;}
+#characterStage canvas,.anime-stage canvas {width:auto;height:100%;max-width:100%;aspect-ratio:1;}
+#characterDemo .character-actions {grid-template-columns:repeat(4,minmax(0,1fr));}
+#characterDemo .character-tools {grid-template-columns:repeat(2,minmax(0,1fr));}
+#animeMoveDemo {width:min(620px,calc(100vw - 24px));max-height:92dvh;overflow:auto;}
+#animeMoveDemo .top h2 {font-size:20px;}
+.companion-footer {display:flex;justify-content:center;padding:3px 12px!important;background:#172943;border-top:1px solid #465072;}
+.companion-footer[hidden] {display:none!important;}
+#companionMini {display:flex;align-items:center;justify-content:center;gap:9px;padding:0 10px 0 0;background:#283955;color:white;border:1px solid #526181;border-radius:10px;min-height:38px;font-size:13px;}
+#companionMiniCanvas {width:36px;height:36px;border-radius:8px;}
+body.companion-docked {padding-bottom:calc(137px + env(safe-area-inset-bottom));}
+@media(max-width:420px){.training-companion{gap:10px;grid-template-columns:112px minmax(0,1fr);padding:9px}.companion-copy h2{font-size:18px}.companion-copy h2 span{display:block;font-size:12px}.companion-controls button{padding:4px 6px;font-size:11px}}
+@media print {#trainingCompanion,#companionFooter,#animeMoveDemo{display:none!important}}

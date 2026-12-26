@@ -280,7 +280,7 @@ function render() {
           el.type === "checkbox" ? el.checked : el.value;
         save();
         refreshDates();
-        progress();
+        progress(el.type === "checkbox" && el.checked);
       }),
     );
   const past = $("past");
@@ -608,7 +608,7 @@ function enhance(d) {
   progress();
   highlight();
 }
-function progress() {
+function progress(checkedNow = false) {
   let list = all("#view [type=checkbox]"),
     base = list.filter((e) => !e.closest("[data-extra]")),
     done = base.filter((e) => e.checked).length,
@@ -633,6 +633,7 @@ function progress() {
     "--done",
     (base.length ? (100 * done) / base.length : 0) + "%",
   );
+  window.TrainingCompanion?.sync(current, base, list, checkedNow);
   $("resume").textContent = done === base.length ? "寫紀錄" : "下一項";
   $("resume").onclick = () => {
     const e = base.find((e) => !e.checked);
@@ -666,6 +667,7 @@ function tick() {
       navigator.vibrate?.([200, 100, 200]);
     }
   }
+  window.TrainingCompanion?.setRest(Boolean(end));
   $("clock").textContent = left ? "◷ " + format(left) : "時間到";
   $("big").textContent = format(left);
   $("toggle").textContent = $("start").textContent = end
@@ -750,7 +752,7 @@ function setEra(era){
   selectedEra=era;
   try{localStorage.setItem(characterKey,era)}catch{}
   $("demoEra").value=era;
-  $("characterEra").value=era;
+  window.TrainingCompanion?.setEra(era);
   rig?.setCharacter(era);
 }
 setEra(selectedEra);
@@ -758,7 +760,10 @@ $("demo").onclose = () => {
   serial++;
   cancelAnimationFrame(request);
 };
-async function showMove(id) {
+function showMove(id) {
+  window.TrainingCompanion.showMove(id, moves[id], () => showLegacyMove(id));
+}
+async function showLegacyMove(id) {
   const token = ++serial;
   const [name, cue, safe] = moves[id];
   $("name").textContent = name;
@@ -936,42 +941,9 @@ async function showMove(id) {
   request = requestAnimationFrame(animate);
 }
 
-// Isolated character showcase; training pose playback and records are unchanged.
-$("characterDemo").onclose=()=>{serial++;cancelAnimationFrame(request);};
-$("openCharacter").onclick=async()=>{
-  const token=++serial;
-  cancelAnimationFrame(request);
-  $("characterDemo").showModal();
-  $("characterStage").textContent="載入 3D 角色…";
-  let action="gojoIdle",angle=0,t=0,last=performance.now(),portrait=false;
-  let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const actionName={gojoIdle:"待機",gojoWalk:"走路",gojoJump:"跳躍",gojoDomain:"無量空處"};
-  const duration={gojoIdle:2.8,gojoWalk:1.4,gojoJump:1.6,gojoDomain:3.2};
-  const actionButtons=all("[data-character-action]"),angleButtons=all("#characterAngles [data-angle]");
-  const sync=()=>{
-    $("characterCaption").textContent=eraNames[selectedEra]+" · "+actionName[action];
-    actionButtons.forEach(b=>{b.classList.toggle("on",action===b.dataset.characterAction);b.setAttribute("aria-pressed",String(action===b.dataset.characterAction))});
-    angleButtons.forEach(b=>{b.classList.toggle("on",angle===Number(b.dataset.angle));b.setAttribute("aria-pressed",String(angle===Number(b.dataset.angle)))});
-    $("characterPlay").textContent=playing?"暫停":"播放";
-    $("characterZoom").textContent=portrait?"全身視角":"近看五官";
-  };
-  const draw=()=>{if(token!==serial) return;rig.frame(action,t,angle,false,true,portrait)};
-  const animate=now=>{
-    if(token!==serial||!$("characterDemo").open)return;
-    if(playing){t=(t+Math.min(.1,(now-last)/1000)/duration[action])%1;draw()}
-    last=now;request=requestAnimationFrame(animate)
-  };
-  try{
-    rig??=await import("./rig.js?v=gojo4");
-    await rig.prepareCharacter?.();
-    if(token!==serial||!$("characterDemo").open)return;
-    rig.mount($("characterStage"));setEra(selectedEra);
-  }catch(e){$("characterStage").textContent="此裝置暫時無法顯示 3D 角色";console.warn(e);return}
-  $("characterEra").onchange=()=>{setEra($("characterEra").value);sync();draw()};
-  actionButtons.forEach(b=>b.onclick=()=>{action=b.dataset.characterAction;t=0;playing=true;sync();draw()});
-  angleButtons.forEach(b=>b.onclick=()=>{angle=Number(b.dataset.angle);sync();draw()});
-  $("characterPlay").onclick=()=>{playing=!playing;sync();draw()};
-  $("characterZoom").onclick=()=>{portrait=!portrait;sync();draw()};
-  window.onresize=()=>{if(token===serial&&$("characterDemo").open)draw()};
-  sync();draw();request=requestAnimationFrame(animate);
-};
+// Character presentation now lives in companion.js; the old technical viewer is opt-in.
+document.addEventListener("companion-era", (event) => {
+  selectedEra=event.detail;
+  $("demoEra").value=selectedEra;
+  rig?.setCharacter(selectedEra);
+});

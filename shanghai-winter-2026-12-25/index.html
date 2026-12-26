@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#102439" />
     <link rel="icon" href="data:," />
     <title>上海冬訓｜七項全能訓練日誌</title>
-    <link rel="stylesheet" href="style.css?v=gojo4" />
+    <link rel="stylesheet" href="style.css?v=gojo-anime1" />
   </head>
   <body>
     <header>
@@ -40,6 +40,18 @@
           <div id="steps"></div>
           <div id="bar"></div>
         </nav>
+        <section id="trainingCompanion" class="training-companion" aria-label="五條悟訓練夥伴">
+          <button id="companionPreview" class="companion-visual" type="button" aria-label="放大角色動畫"><canvas id="companionCanvas" width="312" height="312" role="img" aria-label="五條悟動畫"></canvas></button>
+          <div class="companion-copy">
+            <h2>五條悟 <span>訓練夥伴</span></h2>
+            <p id="companionStatus" aria-live="polite">待機</p>
+            <label class="companion-label" for="companionEra">角色時期</label>
+            <select id="companionEra" aria-label="選擇五條悟時期">
+              <option value="student">學生・墨鏡</option><option value="teacher">成年・眼罩</option><option selected value="unmasked">成年・無眼罩</option>
+            </select>
+            <div class="companion-controls"><button id="companionAuto" type="button" aria-pressed="true">跟隨訓練：開</button><button id="companionPause" type="button">暫停</button></div>
+          </div>
+        </section>
         <div id="view"></div>
       </article>
     </main>
@@ -47,6 +59,7 @@
       <p id="warning" role="alert" hidden>
         無法儲存，請檢查瀏覽器的本機儲存設定。
       </p>
+      <div class="companion-footer" id="companionFooter" hidden><button id="companionMini" type="button" aria-label="查看目前夥伴動畫"><canvas id="companionMiniCanvas" width="312" height="312" aria-hidden="true"></canvas><span id="miniStatus"></span></button></div>
       <div>
         <button id="resume">下一項</button><strong id="progress"></strong
         ><button id="clock" aria-label="設定倒數">◷ 01:00</button
@@ -81,7 +94,7 @@
         <h2 id="name"></h2>
         <button onclick="this.closest('dialog').close()">關閉</button>
       </div>
-      <small>3D 動作示意 · 未經教練逐項驗證</small>
+      <small>原有 3D 技術示意（選用） · 未經教練逐項驗證</small>
       <label class="character-select">示範角色<select id="demoEra" aria-label="選擇五條悟時期">
         <option value="student">學生時期 · 墨鏡</option><option value="teacher">成年時期 · 眼罩</option><option selected value="unmasked">成年時期 · 無眼罩</option>
       </select></label>
@@ -109,23 +122,34 @@
       <p id="cue"></p>
       <p class="note" id="safe"></p>
     </dialog>
+    <dialog id="animeMoveDemo">
+      <div class="top"><h2 id="animeMoveName"></h2><button onclick="this.closest('dialog').close()">關閉</button></div>
+      <div id="animeMoveStage" class="anime-stage"><canvas id="animeMoveCanvas" width="312" height="312" role="img" aria-label="五條悟陪伴動畫"></canvas></div>
+      <p id="animeMoveLabel" class="character-caption"></p>
+      <p id="animeMoveCue"></p>
+      <p class="note" id="animeMoveSafe"></p>
+      <div class="controls"><button id="animeMovePlay" type="button">暫停</button><button id="animeMoveLegacy" type="button">原有 3D 技術示意</button></div>
+      <small>動漫為陪伴與一般動作參考；原有技術示意另提供角度、慢放與停格，實際動作由教練確認。</small>
+    </dialog>
     <dialog id="characterDemo">
       <div class="top"><h2>五條悟 · 角色動畫</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
       <label class="character-select">角色時期<select id="characterEra" aria-label="選擇五條悟時期">
         <option value="student">學生時期 · 墨鏡</option><option value="teacher">成年時期 · 眼罩</option><option selected value="unmasked">成年時期 · 無眼罩</option>
       </select></label>
-      <div id="characterStage" role="img" aria-label="可切換的五條悟 3D 角色動畫"></div>
+      <div id="characterStage" class="anime-stage"><canvas id="characterCanvas" width="312" height="312" role="img" aria-label="五條悟動畫"></canvas></div>
       <p id="characterCaption" role="status" class="character-caption"></p>
       <div class="controls character-actions" aria-label="角色動畫">
-        <button data-character-action="gojoIdle" class="on">待機</button><button data-character-action="gojoWalk">走路</button><button data-character-action="gojoJump">跳躍</button><button data-character-action="gojoDomain">無量空處</button>
+        <button data-character-action="idle" class="on">待機</button><button data-character-action="run">跑步</button><button data-character-action="squat">深蹲</button><button data-character-action="blue">蒼</button><button data-character-action="red">赫</button><button data-character-action="purple">虛式「茈」</button><button data-character-action="domain">無量空處</button>
       </div>
-      <div class="controls" id="characterAngles"><button class="on" data-angle="0">正面</button><button data-angle="1">側面</button><button data-angle="2">背面</button><button data-angle="3">斜側</button></div>
-      <div class="controls"><button id="characterZoom">近看五官</button><button id="characterPlay" class="character-play">暫停</button></div>
+      <div class="controls character-tools"><button id="characterZoom">近看五官</button><button id="characterPlay" class="character-play">暫停</button></div>
+      <small>逐格 2D 動畫，視角與動作由畫格呈現，非即時旋轉模型。</small>
       <p class="note">角色展示不計入訓練紀錄，不改變示範動作、秒數或次數。</p>
     </dialog>
     <script src="plan.js?v=archive2"></script>
     <script src="moves.js?v=winter3"></script>
     <script src="archive.js?v=archive2"></script>
-    <script src="app.js?v=gojo4"></script>
+    <script src="companion.js?v=gojo-anime1"></script>
+    <script src="app.js?v=gojo-anime1"></script>
   </body>
 </html>
+
