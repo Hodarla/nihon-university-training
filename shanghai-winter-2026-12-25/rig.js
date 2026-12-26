@@ -22,7 +22,10 @@ let renderer,
   host,
   pool = [],
   idx = 0;
-const ball = new T.SphereGeometry(1, 20, 14),
+const hairSpike = new T.ConeGeometry(1, 1, 8),
+  auraRing = new T.TorusGeometry(1, 0.016, 8, 80),
+  irisRing = new T.TorusGeometry(1, 0.065, 8, 40),
+  ball = new T.SphereGeometry(1, 20, 14),
   tube = new T.CylinderGeometry(1, 1, 1, 20),
   cube = new T.BoxGeometry(),
   up = V(0, 1, 0);
@@ -108,17 +111,99 @@ function rail(z, h = 0.32, x = 0) {
 export function mount(el) {
   host = el;
   if (!renderer) {
-    renderer = new T.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(min(2, devicePixelRatio));
+    try {
+      renderer = new T.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(min(2, devicePixelRatio));
+    } catch (_) {
+      renderer = canvasRenderer();
+    }
   }
   host.replaceChildren(renderer.domElement);
+  if(host.clientWidth&&host.clientHeight) renderer.setSize(host.clientWidth,host.clientHeight);
+}
+// A lightweight software projection of the very same joint-driven meshes.
+// Keeps the demonstrations visible when WebGL is disabled or unavailable.
+function canvasRenderer() {
+  const domElement=document.createElement("canvas"), ctx=domElement.getContext("2d");
+  if(!ctx) throw new Error("Canvas unavailable");
+  const lowSphere=new T.SphereGeometry(1,12,8),
+    lowTube=new T.CylinderGeometry(1,1,1,12),
+    lowRing=new T.TorusGeometry(1,0.016,5,36),
+    lowIris=new T.TorusGeometry(1,0.065,5,20),
+    light=V(-.36,.72,.59).normalize();
+  const simplified=new Map([[ball,lowSphere],[tube,lowTube],[auraRing,lowRing],[irisRing,lowIris]]);
+  const mvp=new T.Matrix4(),normalMatrix=new T.Matrix3();
+  const normal=V(),point=V(),project=V();
+  let width=0,height=0;
+  const colorCache=new Map();
+  function fillColor(material,shade){
+    const hex=material.color.getHex(),level=Math.round(shade*12);
+    const key=hex*16+level;
+    if(!colorCache.has(key)){
+      const k=level/12;
+      colorCache.set(key,"rgb("+[16,8,0].map(n=>Math.min(255,Math.round(((hex>>n)&255)*k))).join(",")+")");
+    }
+    return colorCache.get(key);
+  }
+  return {
+    domElement,
+    setSize(w,h){
+      width=w;height=h;
+      const ratio=Math.min(1.5,window.devicePixelRatio||1);
+      domElement.width=Math.round(w*ratio);domElement.height=Math.round(h*ratio);
+      domElement.style.width=w+"px";domElement.style.height=h+"px";
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+    },
+    render(_scene,cam){
+      if(!width||!height)return;
+      cam.updateMatrixWorld();scene.updateMatrixWorld(true);
+      const grad=ctx.createLinearGradient(0,0,0,height);
+      grad.addColorStop(0,"#233853");grad.addColorStop(.64,"#415770");grad.addColorStop(1,"#192c45");
+      ctx.fillStyle=grad;ctx.fillRect(0,0,width,height);
+      ctx.strokeStyle="#abc6ed28";ctx.lineWidth=1;
+      // Draw floor grid using the same orthographic camera.
+      const screen=(x,y,z)=>{project.set(x,y,z).project(cam);return [(project.x+1)*width/2,(1-project.y)*height/2]};
+      for(let n=-4;n<=4;n++){
+        for(const [a,b] of [[screen(n/2,0,-2),screen(n/2,0,2)],[screen(-2,0,n/2),screen(2,0,n/2)]]){
+          ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
+        }
+      }
+      const faces=[];
+      for(const mesh of pool){
+        if(!mesh.visible)continue;
+        const geom=simplified.get(mesh.geometry)||mesh.geometry;
+        const p=geom.attributes.position,n=geom.attributes.normal,ix=geom.index,mat=mesh.material;
+        mvp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(mesh.matrixWorld);
+        normalMatrix.getNormalMatrix(mesh.matrixWorld);
+        const coords=new Float32Array(p.count*3);
+        for(let k=0;k<p.count;k++){
+          point.fromBufferAttribute(p,k).applyMatrix4(mvp);
+          coords[k*3]=(point.x+1)*width/2;coords[k*3+1]=(1-point.y)*height/2;coords[k*3+2]=point.z;
+        }
+        const count=ix?ix.count:p.count;
+        for(let k=0;k<count;k+=3){
+          const a=ix?ix.getX(k):k,b=ix?ix.getX(k+1):k+1,c=ix?ix.getX(k+2):k+2;
+          const ax=coords[a*3],ay=coords[a*3+1],bx=coords[b*3],by=coords[b*3+1],cx=coords[c*3],cy=coords[c*3+1];
+          if((bx-ax)*(cy-ay)-(by-ay)*(cx-ax)>=-0.02)continue;
+          normal.fromBufferAttribute(n,a).applyMatrix3(normalMatrix).normalize();
+          const shade=.64+.36*max(0,normal.dot(light));
+          faces.push({ax,ay,bx,by,cx,cy,z:(coords[a*3+2]+coords[b*3+2]+coords[c*3+2])/3,color:fillColor(mat,shade)});
+        }
+      }
+      faces.sort((a,b)=>b.z-a.z);
+      for(const f of faces){
+        ctx.fillStyle=f.color;ctx.strokeStyle=f.color;ctx.lineWidth=.7;
+        ctx.beginPath();ctx.moveTo(f.ax,f.ay);ctx.lineTo(f.bx,f.by);ctx.lineTo(f.cx,f.cy);ctx.closePath();ctx.fill();ctx.stroke();
+      }
+    }
+  }
 }
 // Reusable swept profiles keep the joint centres independent of the surface.
-const skin = 0xffecd8,
-  skinLight = 0xfff1dc,
-  kit = 0x055e76,
-  trim = 0x60e6ce,
-  shorts = 0x1d3554,
+const skin = 0xffe0cb,
+  skinLight = 0xffeddf,
+  kit = 0x242339,
+  trim = 0x625d80,
+  shorts = 0x25263b,
   sole = 0xe9f3ff,
   ink = 0x172035;
 function profile(points) {
@@ -218,171 +303,134 @@ function oriented(p, side, axis, w, h, d, c) {
   );
   return m;
 }
+// Three independently selectable Gojo-inspired chibi eras. The original
+// athlete skeleton is retained; only clothing and head artwork are replaced.
+const gojoEras = new Set(["student", "teacher", "unmasked"]);
+let characterEra = "unmasked";
+export function setCharacter(era) {
+  characterEra = gojoEras.has(era) ? era : "unmasked";
+  return characterEra;
+}
 function athlete(hip, shoulder, across, pelvic, face, headAxis, id, t) {
   const spine = shoulder.clone().sub(hip).normalize();
-  const local = (p, x, y, z) =>
-    p
-      .clone()
-      .addScaledVector(across, x)
-      .addScaledVector(headAxis, y)
-      .addScaledVector(face, z);
-  // Reserve space for the bar, throwing hand and floor in close-contact poses.
-  const lying = ["floor", "bug", "bridge", "back", "ytw"].includes(id);
-  const tight = [
-    "shot",
-    "jav",
-    "press",
-    "over",
-    "front",
-    "pull",
-    "chest",
-    "plate",
-    "shrug",
-  ].includes(id);
-  const size = lying
-    ? 0.94
-    : tight
-      ? 1.045
-      : ["copen", "rotate", "plank", "push", "bird"].includes(id)
-        ? 1.14
-        : 1.31;
-  const neck = local(shoulder, 0, 0.142, 0),
-    head = local(
-      shoulder,
-      0,
-      tight ? 0.282 : lying ? 0.268 : 0.312,
-      tight ? 0.006 : 0.025,
-    );
-  if (lying) head.y = Math.max(head.y, 0.2);
-  rod(shoulder, neck, 0.056, skin);
-  sweep(torsoShape, hip, shoulder, kit, across, 1, lying ? 0.696 : 0.762);
-  oriented(hip, pelvic, spine, 0.201, 0.125, 0.139, shorts);
-  const belt = hip.clone().addScaledVector(spine, 0.061);
-  oriented(belt, pelvic, spine, 0.191, 0.039, 0.144, ink);
-  const chest = mix(hip, shoulder, 0.79),
-    forward = across.clone().cross(spine).normalize();
-  for (const s of [-1, 1]) {
-    const top = shoulder.clone().addScaledVector(across, s * 0.17),
-      waist = mix(hip, shoulder, 0.2).addScaledVector(across, s * 0.169);
-    capsule(
-      top.clone().addScaledVector(forward, 0.026),
-      waist.clone().addScaledVector(forward, 0.041),
-      0.018,
-      trim,
-    );
-    const upper = top.clone().addScaledVector(forward, 0.076),
-      lower = chest.clone().addScaledVector(forward, lying ? 0.139 : 0.153);
-    const mid = mix(upper, lower, 0.5).addScaledVector(forward, 0.025);
-    rod(upper, mid, 0.007, trim);
-    rod(mid, lower, 0.007, trim);
+  const local = (p, x, y, z) => p.clone()
+    .addScaledVector(across, x).addScaledVector(headAxis, y).addScaledVector(face, z);
+  const lying = ["floor","bug","bridge","back","ytw"].includes(id);
+  const tight = ["shot","jav","press","over","front","pull","chest","plate","shrug"].includes(id);
+  // A compact head and swept hair keep barbells/throwing equipment visible.
+  const size = lying ? .91 : tight ? 1.02 : ["copen","rotate","plank","push","bird"].includes(id) ? 1.075 : 1.235;
+  const neck = local(shoulder,0,.115,0);
+  const head = local(shoulder,0,tight ? .264 : lying ? .248 : .301, tight ? .006 : .021);
+  if(lying) head.y = Math.max(head.y,.21);
+  const cloth = characterEra === "student" ? 0x30304a : characterEra === "teacher" ? 0x222438 : 0x29253b;
+  const seam = characterEra === "student" ? 0x565776 : 0x4d4967;
+  rod(shoulder,neck,.059,skin);
+  sweep(torsoShape,hip,shoulder,cloth,across,1,lying ? .696 : .762);
+  oriented(hip,pelvic,spine,.201,.125,.139,shorts);
+  oriented(hip.clone().addScaledVector(spine,.051),pelvic,spine,.191,.028,.145,ink);
+  const forward = across.clone().cross(spine).normalize();
+  // Stand-up collar with a center seam and lapel; subtle highlights distinguish torso orientation.
+  oriented(shoulder.clone().addScaledVector(spine,.052),across,spine,.101,.066,.092,cloth);
+  oriented(shoulder.clone().addScaledVector(spine,.09),across,spine,.103,.012,.094,seam);
+  for(const sc of [-1,1]){
+    const top=shoulder.clone().addScaledVector(across,sc*.155).addScaledVector(forward,.06);
+    const low=mix(hip,shoulder,.23).addScaledVector(across,sc*.151).addScaledVector(forward,.07);
+    capsule(top,low,.012,seam);
   }
-  oriented(
-    shoulder.clone().addScaledVector(spine, 0.024),
-    across,
-    spine,
-    0.092,
-    0.018,
-    0.079,
-    trim,
-  );
-  const fur = 0xfff3e1,
-    pink = 0xff91a1,
-    berry = 0xe44f6a,
-    coffee = 0x342338;
-  const at = (x, y, z) => local(head, x * size, y * size, z * size);
-  const oval = (x, y, z, w, h, d, c) =>
-    oriented(at(x, y, z), across, headAxis, w * size, h * size, d * size, c);
-  const blink = 1 - 0.95 * Math.pow(Math.max(0, cos(2 * PI * (t - 0.84))), 140);
-  const flop = sin(4 * PI * t) * 0.047;
-  for (const s of [-1, 1]) {
-    const root = at(0.078 * s, 0.109, -0.03);
-    const folded = [
-      "press",
-      "over",
-      "jav",
-      "shot",
-      "high",
-      "box",
-      "broad",
-      "cmj",
-    ].includes(id);
-    const tip = at(
-      s * (0.151 + flop * 0.61),
-      folded ? 0.35 : 0.414 + flop * s * 0.42,
-      lying ? 0.035 : folded ? -0.269 : -0.116 + flop,
-    );
-    const axis = tip.clone().sub(root).normalize(),
-      middle = mix(root, tip, 0.5);
-    const normal = across.clone().cross(axis).normalize();
-    oriented(
-      middle,
-      across,
-      axis,
-      0.069 * size,
-      root.distanceTo(tip) * 0.57,
-      0.054 * size,
-      fur,
-    );
-    oriented(
-      middle.clone().addScaledVector(normal, 0.038 * size),
-      across,
-      axis,
-      0.042 * size,
-      root.distanceTo(tip) * 0.448,
-      0.023 * size,
-      pink,
-    );
+  const collarFront=shoulder.clone().addScaledVector(spine,.05).addScaledVector(forward,.093);
+  rod(add(collarFront,0,-.048,0),add(collarFront,0,.036,0),.006,ink);
+  const panelA=mix(hip,shoulder,.76).addScaledVector(across,.082).addScaledVector(forward,.135);
+  const panelB=mix(hip,shoulder,.31).addScaledVector(across,-.025).addScaledVector(forward,.132);
+  rod(panelA,panelB,.008,seam);
+  if(characterEra==="student"){
+    for(const y of [.72,.48]) dot(mix(hip,shoulder,y).addScaledVector(across,.09).addScaledVector(forward,.139),.023,0xe8b64e);
+  } else dot(panelA,.018,0xd6ad62);
+  const at=(x,y,z)=>local(head,x*size,y*size,z*size);
+  const oval=(x,y,z,w,h,d,c)=>oriented(at(x,y,z),across,headAxis,w*size,h*size,d*size,c);
+  const hair=0xf5f5ff, highlight=0xffffff, silver=0xbfc5e1, deep=0x929ab9, lash=0x29253b;
+  const blink = 1 - .94*Math.pow(Math.max(0,cos(2*PI*(t-.84))),140);
+  // Human face, jaw and small ears: replaces rabbit cheeks, ears and tail.
+  oval(0,.009,-.012,.206,.198,.170,skin);
+  oval(0,-.057,.022,.174,.137,.154,skin);
+  oval(0,-.102,.033,.126,.082,.119,skinLight);
+  for(const d of [-1,1]){
+    oval(d*.199,-.018,-.006,.033,.061,.035,skin);
+    oval(d*.211,-.017,.018,.015,.038,.012,0xe9ab9e);
   }
-  oval(0, 0, 0, 0.209, 0.19, 0.178, fur);
-  oval(0, -0.054, 0.021, 0.221, 0.139, 0.169, fur);
-  for (const s of [-1, 1]) {
-    oval(0.087 * s, 0.002, 0.165, 0.037, 0.049 * blink, 0.023, coffee);
-    if (blink > 0.45) {
-      oval(0.087 * s - 0.007, 0.019, 0.185, 0.012, 0.014, 0.008, 0xffffff);
-      oval(0.087 * s + 0.009, -0.013, 0.186, 0.005, 0.005, 0.004, 0xffe7c5);
+  // Hair cap and sculpted tapered locks. All locks are rooted on the scalp.
+  oval(0,.111,-.055,.223,.171,.184,silver);
+  oval(0,.137,-.065,.215,.166,.175,hair);
+  const spike=(x1,y1,z1,x2,y2,z2,r,c=hair)=>{
+    const root=at(x1,y1,z1),tip=at(x2,y2,z2);
+    rod(root,tip,r*size,c,hairSpike,r*size*.87);
+  };
+  // Back crown, temple tufts, and asymmetrical layered fringe.
+  for(const [x,y,z,tx,ty,tz,r] of [
+    [-.13,.17,-.08,-.30,.33,-.09,.11],[-.16,.10,-.10,-.29,.21,-.16,.102],
+    [-.065,.23,-.06,-.14,.40,-.09,.115],[.023,.235,-.08,.045,.43,-.11,.119],
+    [.105,.20,-.065,.21,.38,-.11,.113],[.163,.115,-.08,.31,.24,-.13,.096],
+    [-.151,.044,-.077,-.262,.11,-.16,.093],[.148,.026,-.09,.25,.10,-.17,.092],
+    [-.082,.166,-.13,-.16,.29,-.29,.10],[.071,.175,-.145,.17,.30,-.28,.11]
+  ]) spike(x,y,z,tx,ty,tz,r,ty>.35?highlight:hair);
+  if(characterEra==="teacher"){
+    // Adult eye covering, recognizable raised fringe.
+    for(const [x,y,z,tx,ty,tz,r] of [
+      [-.137,.12,.095,-.24,.25,.09,.095],[-.06,.16,.12,-.09,.32,.135,.092],
+      [.04,.17,.115,.065,.36,.085,.103],[.13,.13,.09,.23,.275,.07,.097]
+    ]) spike(x,y,z,tx,ty,tz,r,highlight);
+    oval(0,.019,.041,.218,.066,.15,0x131322);
+    oval(0,.02,-.09,.209,.053,.095,0x151524);
+    oval(0,.044,.16,.18,.013,.035,0x353344);
+    for(const d of [-1,1]) oval(d*.184,.015,.03,.032,.052,.095,0x151524);
+  } else {
+    // Uncovered eyes framed by graphic lids and bright cyan irises.
+    for(const d of [-1,1]){
+      const x=d*.081, b=blink;
+      oval(x,.009,.154,.068,.034*b,.033,lash);
+      oval(x,.006,.171,.059,.027*b,.024,highlight);
+      if(b>.28){
+        oval(x+.004,.002,.193,.030,.026*b,.013,0x205caa);
+        oval(x+.004,-.003,.203,.025,.019*b,.009,0x4ee7ff);
+        oval(x+.004,.006,.209,.013,.017*b,.006,0x142e57);
+        oval(x-.005,.013,.215,.010,.010*b,.004,highlight);
+      }
+      rod(at(x-.044,.06,.158),at(x+.043,.065-.012*d,.159),.0065*size,deep);
+      oval(d*.134,-.052,.132,.027,.011,.015,0xf2b0a2);
     }
-    oval(0.139 * s, -0.049, 0.144, 0.039, 0.023, 0.011, pink);
-    oval(0.034 * s, -0.061, 0.181, 0.048, 0.037, 0.026, 0xfffbf1);
-    const mouth = [
-      at(0, -0.061, 0.208),
-      at(0.012 * s, -0.073, 0.207),
-      at(0.026 * s, -0.071, 0.207),
-      at(0.031 * s, -0.065, 0.207),
-    ];
-    for (let i = 1; i < mouth.length; i++)
-      rod(mouth[i - 1], mouth[i], 0.0032, coffee);
+    if(characterEra==="student"){
+      for(const d of [-1,1]){
+        const x=d*.087;
+        oval(x,.012,.181,.077,.066,.022,0x171824);
+        oval(x,.012,.197,.064,.055,.013,0x303042);
+        const m=mesh(irisRing,0x373747,at(x,.012,.216),.073*size,.063*size,.73*size);
+        m.quaternion.setFromUnitVectors(V(0,0,1),face);
+        rod(at(d*.139,.019,.19),at(d*.208,.018,.016),.008*size,0x151526);
+        rod(at(x-.025,.04,.210),at(x+.018,.046,.210),.004*size,0x77758c);
+      }
+      rod(at(-.025,.018,.21),at(.025,.018,.21),.007*size,0x151526);
+    }
+    for(const [x,y,z,tx,ty,tz,r] of [
+      [-.155,.129,.069,-.224,-.018,.146,.083],
+      [-.09,.19,.085,-.141,.073,.181,.09],
+      [-.019,.209,.09,-.062,.034,.191,.087],
+      [.044,.205,.092,.018,.058,.198,.088],
+      [.105,.168,.084,.088,.044,.186,.077],
+      [.153,.115,.067,.22,-.002,.142,.075]
+    ]) spike(x,y,z,tx,ty,tz,r,highlight);
   }
-  oval(0, -0.044, 0.206, 0.019, 0.012, 0.01, 0xac5260);
-  const band = oval(0, 0.094, -0.002, 0.194, 0.028, 0.162, berry);
-  oval(0, 0.095, -0.001, 0.196, 0.009, 0.164, 0xffdb9c);
-  for (let s of [-1, 1])
-    oval(
-      0.135 + s * 0.039,
-      0.144 + 0.014 * s,
-      0.095,
-      0.044,
-      0.034,
-      0.03,
-      berry,
-    );
-  oval(0.135, 0.144, 0.126, 0.023, 0.023, 0.018, 0xffca54);
-  if (!lying && !["floor", "bridge", "bug", "rotate"].includes(id)) {
-    const tail = hip
-      .clone()
-      .addScaledVector(forward, -0.135)
-      .addScaledVector(spine, 0.025);
-    dot(tail, 0.09, fur);
-  }
+  oval(0,-.036,.179,.022,.023,.025,0xf7cbb4);
+  // Small smirk, readable without an animal muzzle.
+  const smile=[at(-.044,-.075,.153),at(-.023,-.088,.159),at(.007,-.088,.161),at(.037,-.072,.154)];
+  for(let i=1;i<smile.length;i++) rod(smile[i-1],smile[i],.0052*size,lash);
+  oval(.006,-.08,.158,.024,.008,.008,0xfff5eb);
 }
 function limbs(H, K, A, S, E, W, toe, s, grip) {
-  sweep(thighShape, H, K, skin);
-  sweep(legging, H, mix(H, K, 0.43), shorts);
-  rod(mix(H, K, 0.406), mix(H, K, 0.435), 0.108, s < 0 ? trim : blue);
-  dot(K, 0.072, skin);
-  sweep(shinShape, K, A, skin);
-  rod(mix(K, A, 0.74), A, 0.053, white);
-  rod(mix(K, A, 0.74), mix(K, A, 0.799), 0.055, s < 0 ? kit : blue);
-  dot(A, 0.05, white);
+  sweep(thighShape,H,K,shorts);
+  dot(K,.074,shorts);
+  sweep(shinShape,K,A,shorts);
+  rod(mix(H,K,.32),mix(H,K,.40),.108,0x41405c);
+  rod(mix(K,A,.79),A,.056,0x36354c);
+  dot(A,.05,ink);
   const f = toe.clone().normalize(),
     lateral = V(1, 0, 0);
   if (Math.abs(f.x) > 0.84) lateral.set(0, 0, -1);
@@ -398,7 +446,7 @@ function limbs(H, K, A, S, E, W, toe, s, grip) {
     0.067,
     0.056,
     0.132,
-    s < 0 ? 0xff672b : 0xffaa3e,
+    0x212132,
   );
   oriented(
     shoeCenter.clone().addScaledVector(vertical, -0.034),
@@ -407,7 +455,7 @@ function limbs(H, K, A, S, E, W, toe, s, grip) {
     0.068,
     0.021,
     0.14,
-    sole,
+    s < 0 ? 0xff672b : 0xffaa3e,
   );
   oriented(
     A.clone().addScaledVector(f, 0.014),
@@ -416,7 +464,7 @@ function limbs(H, K, A, S, E, W, toe, s, grip) {
     0.064,
     0.059,
     0.078,
-    s < 0 ? 0xff672b : 0xffaa3e,
+    0x212132,
   );
   for (let i = 0; i < 3; i++) {
     const p = shoeCenter
@@ -427,17 +475,17 @@ function limbs(H, K, A, S, E, W, toe, s, grip) {
       p.clone().addScaledVector(side, -0.033),
       p.clone().addScaledVector(side, 0.033),
       0.004,
-      white,
+      s < 0 ? 0xff672b : 0xffaa3e,
     );
   }
-  dot(S, 0.082, kit);
-  sweep(armShape, S, E, skin);
-  rod(S, mix(S, E, 0.235), 0.079, kit);
-  rod(mix(S, E, 0.21), mix(S, E, 0.245), 0.08, trim);
-  dot(E, 0.05, skin);
-  sweep(foreShape, E, W, skinLight);
+  dot(S,.082,kit);
+  sweep(armShape,S,E,kit);
+  rod(S,mix(S,E,.235),.079,kit);
+  rod(mix(S,E,.21),mix(S,E,.245),.08,trim);
+  dot(E,.052,kit);
+  sweep(foreShape,E,W,kit);
   const fore = W.clone().sub(E).normalize();
-  rod(mix(E, W, 0.78), mix(E, W, 0.88), 0.045, s < 0 ? navy : trim);
+  rod(mix(E,W,.82),mix(E,W,.94),.045,trim);
   const palm = W.clone().addScaledVector(fore, grip ? 0 : 0.019);
   capsule(
     palm.clone().addScaledVector(fore, -0.058),
@@ -550,7 +598,12 @@ export function frame(id, t, angle, measureOnly = false, close = false) {
     hands;
   const wind = smooth(t / 0.28),
     turn = smooth((t - 0.3) / 0.4);
-  if (is("soleus")) {
+  if(is("gojoIdle","gojoWalk","gojoJump","gojoDomain")){
+    if(is("gojoIdle")) hip.y=.926+.012*sin(u);
+    if(is("gojoWalk")) { hip.set(.19*sin(u),.881+.018*cos(2*u),0); yaw=.29; lean=.045; }
+    if(is("gojoJump")) { const lift=sin(PI*t)**2; hip.y=.88+.47*lift; lean=.15*(1-lift); }
+    if(is("gojoDomain")) { hip.y=.935+.009*sin(u); yaw=.13; }
+  } else if (is("soleus")) {
     hip.set(0, 0.832 + 0.069 * settle, -0.067 + 0.022 * settle);
     lean = 0.14;
     for (const x of [-0.36, 0.36])
@@ -785,7 +838,22 @@ export function frame(id, t, angle, measureOnly = false, close = false) {
       toe = V(0, 0, 0.17),
       kPole = V(0.08 * s, 0, 1),
       ePole = V(s * 0.35, 0, -1);
-    if (is("soleus")) {
+    if(is("gojoIdle","gojoWalk","gojoJump","gojoDomain")){
+      A.set(.15*s,.075,0);
+      if(is("gojoWalk")){
+        const phase=u+(R?0:PI), step=sin(phase);
+        A.z=.26*cos(phase); A.y=.075+.12*max(0,step); A.x+=hip.x;
+        W=add(S,s*.035,-.59,-.23*cos(phase));
+      } else if(is("gojoJump")){
+        const lift=sin(PI*t)**2;
+        A.y=.075+.47*lift; A.z=-.11*lift;
+        W=add(S,s*(.11+.20*lift),-.54+.53*lift,.12+.18*lift);
+      } else if(is("gojoDomain")){
+        const seal=smooth(t/.26)*(1-smooth((t-.78)/.22));
+        if(R){ W=add(S,.16*seal,-.61+.63*seal,.15+.32*seal); ePole.set(-.55,-.1,-.3); }
+        else W=add(S,-.04,-.58,.09);
+      } else W=add(S,s*.057,-.605,.075+.012*sin(u));
+    } else if (is("soleus")) {
       const tilt = 0.4 * settle;
       toe.set(0, -sin(tilt) * 0.17, cos(tilt) * 0.17);
       A.y = 0.075 * cos(tilt) + 0.206 * sin(tilt);
@@ -1017,6 +1085,28 @@ export function frame(id, t, angle, measureOnly = false, close = false) {
     );
     audit.push({ H, K, A, S, E, W, toe });
   }
+  if(is("gojoDomain")){
+    const seal=smooth(t/.26)*(1-smooth((t-.78)/.22));
+    const hand=audit[0]?.W;
+    if(hand && seal>.1){
+      const dir=V(.015,.095,.015), tip=hand.clone().add(dir);
+      rod(hand.clone().add(V(-.012,.032,.008)),tip,.018,skinLight);
+      rod(hand.clone().add(V(.015,.036,.004)),tip.clone().add(V(-.045,.036,.01)),.015,skinLight);
+      const intensity=smooth((t-.25)/.14)*(1-smooth((t-.77)/.14));
+      if(intensity>.005){
+        for(let n=0;n<3;n++){
+          const r=.24+(.15*n)+.18*intensity;
+          const ring=mesh(auraRing,n===1?0x77dcff:0x796bff,add(hip,0,.58+.13*n,.06),r,r,r);
+          ring.rotation.set(.27+n*.85, t*PI*2+n*.5, n*.7);
+        }
+        for(let n=0;n<14;n++){
+          const a=n*2*PI/14+u;
+          const r=.54+.12*sin(n*1.7+u*2);
+          dot(add(hip,cos(a)*r,.46+.4*sin(n*2.31+u)*intensity,sin(a)*r),.018+.012*intensity,n%2?0x80d9ff:0xaaa0ff);
+        }
+      }
+    }
+  }
   if (measureOnly) return audit;
   shadows(hip, shoulder, audit, floor);
   for (let i = idx; i < pool.length; i++) pool[i].visible = false;
@@ -1054,8 +1144,8 @@ export function frame(id, t, angle, measureOnly = false, close = false) {
     aspect = w / h;
   if (!w || !h) return;
   if (
-    renderer.domElement.clientWidth !== w ||
-    renderer.domElement.clientHeight !== h
+    renderer.domElement.style.width !== w+"px" ||
+    renderer.domElement.style.height !== h+"px"
   )
     renderer.setSize(w, h);
   const a = [
@@ -1066,7 +1156,10 @@ export function frame(id, t, angle, measureOnly = false, close = false) {
     ][angle],
     elev = floor ? (is("ytw") ? 1.15 : 0.46) : close ? 0.136 : 0.247;
   const factor = decorate(scene, id, a, close);
-  if (!close && !floor) center.set(0, 1.13 * factor, 0);
+  if(is("gojoIdle","gojoWalk","gojoJump","gojoDomain")){
+    center.set(0,1.07,0);
+  }
+  if (!close && !floor && !id.startsWith("gojo")) center.set(0, 1.13 * factor, 0);
   if (!close && floor) center.y = 0.57;
   if (close && !floor) center.y += 0.17;
   const scale = close
@@ -1076,7 +1169,7 @@ export function frame(id, t, angle, measureOnly = false, close = false) {
       )
     : floor
       ? max(1.22, 1.68 / aspect)
-      : max(1.73, 2.075 / aspect) * factor;
+      : max(id.startsWith("gojo") ? 1.52 : 1.73, 2.075 / aspect) * factor;
   camera.left = -scale * aspect;
   camera.right = scale * aspect;
   camera.top = scale;
