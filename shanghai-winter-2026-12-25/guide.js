@@ -154,7 +154,7 @@
   let previewKey="",previewPaused=reduced,previewReady=false,previewTime=0,previous=0,clip;
   function drawPreview(now){
     if(!chosen||!clip||specialFx||document.querySelector("dialog[open]")){previous=0;return}
-    if(previewReady&&(previewPaused||now-previous<50))return;
+    if(previewReady&&(previewPaused||now-previous<30))return;
     if(previous&&!previewPaused)previewTime=(previewTime+Math.min(100,now-previous)/1000/lessons[chosen][1])%1;
     previous=now;
     Cel.paint(main.canvas,clip,previewTime);
@@ -227,7 +227,7 @@
         const r=resolve(id);
         if(lessons[id])row.classList.add("ready");
         const b=document.createElement("button");b.type="button";b.dataset.exercise=id;b.textContent=moves[id][0];b.onclick=()=>{$g("guideList").close();showMove(id);};
-        const label=document.createElement("span");label.textContent=r?"另有對照版":"36 格動畫";
+        const label=document.createElement("span");label.textContent=r?"另有對照版":"連續動畫";
         row.append(b,label);$g("guideListBody").append(row);
       }
     }

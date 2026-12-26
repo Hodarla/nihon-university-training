@@ -844,7 +844,7 @@ async function openMotion(id) {
   }
   const draw = () => {
     if(!ready)return;
-    const f=Math.round(t*35);
+    const f=t;
     if(lastFrame!==f){
       Cel.paint(canvas,film,t);
       lastFrame=f;
@@ -948,7 +948,7 @@ async function openMotion(id) {
     sync();
   };
   for(const step of [-1,1]) $(step<0?"prevFrame":"nextFrame").onclick=()=>{
-    t=Math.max(0,Math.min(35,Math.round(t*35)+step))/35;
+    t=Math.max(0,Math.min(film.steps,Math.round(t*film.steps)+step))/film.steps;
     playing=false;holdUntil=0;draw();sync();
   };
   window.onresize=resize;
