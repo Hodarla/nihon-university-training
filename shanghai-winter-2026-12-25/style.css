@@ -877,3 +877,13 @@ body.companion-docked {padding-bottom:calc(137px + env(safe-area-inset-bottom));
 #evidence small{display:block;padding:6px 0 12px}
 
 #compareTip{font-size:13px;line-height:1.5;color:#714300;background:#fff5dc;padding:6px 10px;border-radius:8px;margin:6px 0;overflow-wrap:anywhere}
+
+#poses {
+  flex-wrap: wrap;
+}
+#poses:has(button:nth-child(6)) button {
+  flex: 1 0 22%;
+}
+#poses:has(button:nth-child(6)):not(:has(button:nth-child(7))) button {
+  flex-basis: 30%;
+}

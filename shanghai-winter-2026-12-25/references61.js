@@ -77,18 +77,18 @@ window.drillSources = {
     ]
   ],
   "switchRun": [
-    "依序看三段，再回到動畫練習轉換。未找到完全相同的連續組合。第二段影片是原地小步，課表保留向前跑。",
+    "直膝跑先縮短前擺，接小步跑，再逐步提高膝位。三段都向前交替觸地。各片只對照一段，銜接依課表。",
     [
-      "https://www.youtube.com/watch?v=_kSFiDtxnzE&t=41s",
-      "① 直膝跑 · 0:41"
+      "https://www.youtube.com/watch?v=EROZmReuypU&t=40s",
+      "日文｜① 直膝跑 · 0:40"
     ],
     [
-      "https://www.youtube.com/watch?v=eT5M1goPDhY&t=12s",
-      "② 小步跑 · 0:12"
+      "https://www.youtube.com/watch?v=iljlHQ4_GA4&t=31s",
+      "英文｜② 小步跑 · 0:31"
     ],
     [
-      "https://www.youtube.com/watch?v=LJMrXG_vPQ8&t=10s",
-      "③ 高抬腿 · 0:10"
+      "https://www.youtube.com/watch?v=hqwvcauLlmk&t=13s",
+      "日文｜③ 高抬腿 · 0:13"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/39058574/",
@@ -96,7 +96,11 @@ window.drillSources = {
     ]
   ],
   "quick": [
-    "低幅交替抬腳，控制上下起伏。影片是原地版，動畫保留微幅前進。",
+    "縮短步幅，腳在髖下交替。第一段看向前移動，原地片只看換腳節奏。",
+    [
+      "https://www.youtube.com/watch?v=iljlHQ4_GA4&t=31s",
+      "英文｜行進間小步跑 · 0:31"
+    ],
     [
       "https://www.youtube.com/watch?v=eT5M1goPDhY&t=12s",
       "原地快速換腳 · 0:12"
@@ -140,14 +144,18 @@ window.drillSources = {
     ]
   ],
   "two": [
-    "先看兩步換腳，再看單腳越欄。第二支是同腳連跳，只參考蹬離，請勿照搬落地方式。課表為兩步後右腳蹬離、左腳落地，起跳腳與欄距先由教練確認。",
+    "從右腳支撐開始，數左、右兩步。右腳蹬離，左膝領先，左腳落地後屈髖屈膝緩衝。分別看步點、過欄和起跳。影片欄距與落地方式不同，5 公尺欄距依課表。",
     [
-      "https://www.youtube.com/watch?v=w3VtH2HRUks&t=15s",
-      "兩步換腳 · 0:15"
+      "https://www.youtube.com/watch?v=_kKO32g0E84&t=349s",
+      "英文｜兩步接起跳 · 5:49"
     ],
     [
-      "https://www.youtube.com/watch?v=4xKoiwM84To&t=3s",
-      "單腳越欄分解 · 0:03"
+      "https://www.youtube.com/watch?v=cR-ZXYQDQ0U&t=300s",
+      "英文｜小欄架起跳 · 5:00"
+    ],
+    [
+      "https://www.youtube.com/watch?v=iZm0nRtfPs8&t=77s",
+      "日文｜蹬地與提膝 · 1:17"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/37519153/",
@@ -188,7 +196,11 @@ window.drillSources = {
     ]
   ],
   "push": [
-    "觀察手掌留在凳面、軀幹整體推回。課表加快推回速度，雙手仍要保持接觸。",
+    "以前腳掌支撐，肩、髖和腳踝一起移動。雙手保持接觸穩固台面，推回速度依課表。",
+    [
+      "https://www.youtube.com/watch?v=Qhbm5tTkM-o&t=16s",
+      "日文｜高台支撐與推回 · 0:16"
+    ],
     [
       "https://www.youtube.com/watch?v=E--Ls5QtFqI&t=6s",
       "高台伏地挺身 · 0:06"
@@ -559,14 +571,18 @@ window.drillSources = {
     ]
   ],
   "shrug": [
-    "左側紅衣教練示範徒手伸髖。另一支影片僅看蹬伸、聳肩和落地的順序，本課徒手，不加器材。",
+    "先屈髖屈膝，蹬伸末段再聳肩，雙腳落地緩衝。叉腰片只看落地，持槓片只看肩部時序。本課雙手自然垂下，不持槓、不甩臂。",
     [
-      "https://www.youtube.com/watch?v=nOm8o59SGXk&t=63s",
-      "徒手伸髖分解 · 1:03"
+      "https://www.youtube.com/watch?v=HZZxVMfpofg&t=122s",
+      "日文｜下肢蹬伸 · 2:02"
     ],
     [
-      "https://www.youtube.com/watch?v=wXaIH1e4T6k&t=52s",
-      "負重版 · 只看起跳順序 · 0:52"
+      "https://www.youtube.com/watch?v=aEb785OzRJU&t=6s",
+      "英文｜持槓版，僅看聳肩 · 0:06"
+    ],
+    [
+      "https://www.youtube.com/watch?v=Rwk7StMX7dU&t=3s",
+      "英文｜叉腰版，僅看落地 · 0:03"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/25932750/",
@@ -684,7 +700,11 @@ window.drillSources = {
     ]
   ],
   "fastrow": [
-    "看懸垂到收肘的槓路。課表用輕槓，俯身角度固定，快拉緩放，略過影片中借助軀幹擺動的變化。",
+    "固定俯身角度，槓靠近身體，收肘後控制下放。影片只看槓路，快拉慢放與重量依課表。",
+    [
+      "https://www.youtube.com/watch?v=iGA4dnrq9A4&t=8s",
+      "日文｜俯身划船 · 0:08"
+    ],
     [
       "https://www.youtube.com/watch?v=D4eruYL5_Fc&t=14s",
       "槓鈴俯身划船 · 0:14"
