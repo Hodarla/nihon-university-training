@@ -26,7 +26,7 @@ window.GOJO_GUIDES = {
         "cue": "支撐腳站穩，扶固定支點。"
       },
       {
-        "frame": 3,
+        "frame": 4,
         "title": "向前擺",
         "cue": "從髖部帶動，不彎腰代償。"
       },
@@ -89,7 +89,7 @@ window.GOJO_GUIDES = {
         "cue": "提膝、勾腳，對側擺臂。"
       },
       {
-        "frame": 7,
+        "frame": 5,
         "title": "落地換側",
         "cue": "支撐腳小跳，再自然換側。"
       }
@@ -325,7 +325,7 @@ window.GOJO_GUIDES = {
         "cue": "骨盆小幅平移，保持支撐與膝腳同向。"
       },
       {
-        "frame": 7,
+        "frame": 9,
         "title": "換側",
         "cue": "平穩通過中間轉向另一側。"
       },
@@ -354,7 +354,7 @@ window.GOJO_GUIDES = {
         "cue": "雙臂往側外展，肩頸放鬆。"
       },
       {
-        "frame": 8,
+        "frame": 11,
         "title": "W",
         "cue": "屈肘，肩胛向後下方控制。"
       },
@@ -388,7 +388,7 @@ window.GOJO_GUIDES = {
         "cue": "上側手隨胸廓朝身體下方，髖保持穩定。"
       },
       {
-        "frame": 13,
+        "frame": 15,
         "title": "展開回正",
         "cue": "緩慢回到開展位置，支撐肩不下沉。"
       }

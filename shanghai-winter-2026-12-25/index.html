@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#102439" />
     <link rel="icon" href="data:," />
     <title>上海冬訓｜七項全能訓練日誌</title>
-    <link rel="stylesheet" href="style.css?v=gojo-coach1" />
+    <link rel="stylesheet" href="style.css?v=cels1" />
   </head>
   <body>
     <header>
@@ -40,14 +40,14 @@
           <div id="steps"></div>
           <div id="bar"></div>
         </nav>
-        <section id="trainingCompanion" class="training-companion" aria-label="五条悟動作指導">
+        <section id="trainingCompanion" class="training-companion" aria-label="五條悟動作指導">
           <button id="companionPreview" class="companion-visual" type="button" aria-label="開啟當前動作指導">
-            <canvas id="companionCanvas" width="312" height="312" role="img" aria-label="五条悟術式動畫" hidden></canvas>
-            <canvas id="coachCanvas" width="312" height="312" role="img" aria-label="五条悟動作示範"></canvas>
+            <canvas id="companionCanvas" width="312" height="312" role="img" aria-label="五條悟術式動畫" hidden></canvas>
+            <canvas id="coachCanvas" width="312" height="312" role="img" aria-label="五條悟動作示範"></canvas>
             <span id="coachVisualText" class="coach-visual-text" hidden></span>
           </button>
           <div class="companion-copy">
-            <h2>五条悟 <span>動作指導</span></h2>
+            <h2>五條悟 <span>動作指導</span></h2>
             <strong id="coachTitle" class="coach-title">當前動作</strong>
             <p id="coachCue" class="coach-cue"></p>
             <p id="coachVariant" class="coach-variant"></p>
@@ -107,15 +107,18 @@
         <h2 id="name"></h2>
         <button onclick="this.closest('dialog').close()">關閉</button>
       </div>
-      <small>原有 3D 技術示意（選用） · 未經教練逐項驗證</small>
+      <small>2D 動作示意 · 技術與負荷請由教練現場確認</small>
       <label class="character-select">示範角色<select id="demoEra" aria-label="選擇五條悟時期">
         <option value="student">學生時期 · 墨鏡</option><option value="teacher">成年時期 · 眼罩</option><option selected value="unmasked">成年時期 · 無眼罩</option>
       </select></label>
+      <div id="eraTabs" role="group" aria-label="切換示範造型">
+        <button data-era="student">高專墨鏡</button><button data-era="teacher">教師眼罩</button><button data-era="unmasked">露眼高領</button>
+      </div>
       <div class="studio">
-        <div id="stage"></div>
+        <div id="stage"><canvas id="movie" hidden></canvas><span id="movieStatus" role="status"></span></div>
         <div id="shoeKey"><span>右腳</span><span>左腳</span></div>
         <div id="moment"></div>
-        <button id="zoom" type="button">放大</button>
+        <span id="chapter"></span>
       </div>
       <div id="focusCue"></div>
       <div
@@ -128,11 +131,8 @@
         <button id="play">暫停</button><button id="slow">慢速 ½</button
         ><button id="loop">循環</button>
       </div>
-      <div class="controls" id="angles">
-        <button>正面</button><button>側面</button><button>背面</button
-        ><button>斜側</button>
-      </div>
-      <p id="cue"></p>
+      <div class="controls"><button id="prevFrame">‹ 上一格</button><button id="nextFrame">下一格 ›</button></div>
+      <button id="flatGuide" class="legacy-guide-button" hidden>對照逐格動漫</button><p id="cue"></p>
       <p class="note" id="safe"></p>
     </dialog>
     <dialog id="animeMoveDemo" aria-labelledby="animeMoveName">
@@ -142,7 +142,7 @@
       </select></label>
       <p id="animeMoveLabel" class="coach-guide-variant"></p>
       <div id="animeMoveStage" class="anime-stage guide-stage">
-        <canvas id="animeMoveCanvas" width="312" height="312" role="img" aria-label="五条悟動作示範"></canvas>
+        <canvas id="animeMoveCanvas" width="312" height="312" role="img" aria-label="五條悟動作示範"></canvas>
         <div id="guideEmpty" hidden><strong>此動作的逐格動漫正在製作</strong><p>下方保留完整技術步驟與教練提示；不播放不相符的動畫。</p></div>
       </div>
       <div id="guideTimeline">
@@ -154,17 +154,17 @@
           <button id="guideReplay" type="button">重播</button>
         </div>
       </div>
-      <section class="coach-instruction"><h3>五条悟的指導重點</h3><p id="animeMoveCue"></p>
+      <section class="coach-instruction"><h3>五條悟的指導重點</h3><p id="animeMoveCue"></p>
         <div id="guidePhases"></div><p id="guidePhaseCue" class="guide-phase-cue" role="status"></p>
       </section>
       <p class="note" id="animeMoveSafe"></p>
-      <button id="animeMoveLegacy" type="button" hidden class="legacy-guide-button">原有技術示意</button>
+      <button id="animeMoveLegacy" type="button" hidden class="legacy-guide-button">回到 2D 示範</button>
       <p class="guide-disclaimer">逐格動漫為動作參考，並非實測生物力學。技術、負荷與練習節奏仍以教練確認為準。</p>
     </dialog>
     <dialog id="guideList" aria-labelledby="guideListTitle">
       <div class="top"><h2 id="guideListTitle">冬訓動作示範清單</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
       <p id="guideCoverage" role="status"></p>
-      <p class="guide-disclaimer">按首次出現日期排列；同一動作跨日共用同一組示範。先完成當前常用動作，三個時期的版本逐批補齊。</p>
+      <p class="guide-disclaimer">按首次出現日期排列；同一動作跨日共用同一組示範。選擇動作後，可切換三款造型與場景，或逐格查看姿勢。另有逐格版的動作可在示範下方對照。</p>
       <div id="guideListBody"></div>
     </dialog>
     <dialog id="characterDemo">
@@ -178,16 +178,17 @@
         <button data-character-action="idle" class="on">待機</button><button data-character-action="run">跑步</button><button data-character-action="squat">深蹲</button><button data-character-action="blue">蒼</button><button data-character-action="red">赫</button><button data-character-action="purple">虛式「茈」</button><button data-character-action="domain">無量空處</button>
       </div>
       <div class="controls character-tools"><button id="characterZoom">近看五官</button><button id="characterPlay" class="character-play">暫停</button></div>
-      <small>逐格 2D 動畫，視角與動作由畫格呈現，非即時旋轉模型。</small>
+      <small>動作分解與教學提示請從「示範清單」開啟。</small>
       <p class="note">角色展示不計入訓練紀錄，不改變示範動作、秒數或次數。</p>
     </dialog>
     <script src="plan.js?v=archive2"></script>
     <script src="moves.js?v=winter3"></script>
     <script src="archive.js?v=archive2"></script>
-    <script src="guide-data.js?v=gojo-coach1"></script>
-    <script src="guide.js?v=gojo-coach1"></script>
-    <script src="companion.js?v=gojo-coach1"></script>
-    <script src="app.js?v=gojo-coach1"></script>
+    <script src="guide-data.js?v=cels1"></script>
+    <script src="cels.js?v=cels1"></script>
+    <script src="guide.js?v=cels1"></script>
+    <script src="companion.js?v=cels1"></script>
+    <script src="app.js?v=cels1"></script>
   </body>
 </html>
 

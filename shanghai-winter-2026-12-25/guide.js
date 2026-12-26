@@ -19,7 +19,7 @@
   };
   function resolve(id){
     const entry=data[id];if(!entry)return null;
-    const actual=entry.variants?.[era]?era:(entry.variants?.unmasked?"unmasked":Object.keys(entry.variants||{})[0]);
+    const actual=entry.variants?.[era]?era:null;
     return actual?{id,actual,entry,url:entry.variants[actual]}:null;
   }
   function variantText(r){
@@ -125,9 +125,13 @@
     $g("animeMoveCue").textContent=info[1];$g("animeMoveSafe").textContent=info[2];
     $g("animeMoveDemo").showModal();$g("animeMoveDemo").scrollTop=0;
     buildPhases();updateDialog(true);
-    $g("animeMoveLegacy").hidden=true;
+    $g("animeMoveLegacy").hidden=false;
   }
-  $g("guideEra").onchange=e=>window.TrainingCompanion.setEra(e.target.value);
+  $g("guideEra").onchange=e=>{
+    const next=e.target.value;
+    window.TrainingCompanion.setEra(next);
+    if(!resolve(currentId)){$g("animeMoveDemo").close();legacyCallback?.();}
+  };
   $g("guideBack").onclick=()=>{demo.pause(true);demo.seek(Math.max(0,demo.frame-1));};
   $g("guideForward").onclick=()=>{demo.pause(true);demo.seek(Math.min(15,demo.frame+1));};
   $g("guideSeek").oninput=e=>{demo.pause(true);demo.seek(e.target.value);};
@@ -147,33 +151,38 @@
     }
     return [];
   }
+  let previewKey="",previewPaused=reduced,previewReady=false,previewTime=0,previous=0,clip;
+  function drawPreview(now){
+    if(!chosen||!clip||specialFx||document.querySelector("dialog[open]")){previous=0;return}
+    if(previewReady&&(previewPaused||now-previous<50))return;
+    if(previous&&!previewPaused)previewTime=(previewTime+Math.min(100,now-previous)/1000/lessons[chosen][1])%1;
+    previous=now;
+    Cel.paint(main.canvas,clip,previewTime);
+    if(!previewReady){
+      previewReady=true;
+      main.canvas.setAttribute("aria-label",eraNames[era]+" · "+moves[chosen][0]);applyVisual();
+    }
+  }
   function setMain(){
-    const source=chosen?resolve(chosen):null;
     $g("coachTitle").textContent=chosen?moves[chosen][0]:(lastDay?.level==="休息"?"今日恢復":"當日基礎課表已完成");
     $g("coachCue").textContent=chosen?moves[chosen][1]:"需要複習時，可從示範清單選擇動作。";
-    $g("coachVariant").textContent=chosen?variantText(source):"";
+    $g("coachVariant").textContent=chosen?eraNames[era]+" · 2D 動作示意":"";
     $g("coachOpen").disabled=!chosen;
     $g("coachChoices").replaceChildren();
     if(nextIds.length>1) for(const id of nextIds){
       const b=document.createElement("button");b.type="button";b.textContent=moves[id][0];b.setAttribute("aria-pressed",String(id===chosen));
       b.onclick=()=>{chosen=id;setMain();};$g("coachChoices").append(b);
     }
-    // When the next exercise is not yet animated, offer an explicitly named,
-    // separate preview from today's actual plan, never a substitute for it.
-    if(!source&&lastDay&&lastDay.level!=="休息"){
-      const today=[...(lastDay.drills||[]).map(d=>drills[d[0]]),...(lastDay.strength||[]).flatMap(s=>strengthMoves(s[0])),"jog"];
-      const id=today.find(id=>id!==chosen&&resolve(id));
-      if(id){const b=document.createElement("button");b.type="button";b.textContent="複習："+moves[id][0]+"（已上線）";b.onclick=()=>window.showMove(id);$g("coachChoices").append(b);}
-    }
-    main.set(source);
+    if(previewKey!==chosen+era){const key=previewKey=chosen+era;previewReady=false;previewTime=0;clip=null;
+      if(chosen)Cel.load(chosen,era).then(c=>{if(key===previewKey)clip=c}).catch(()=>{if(key===previewKey)previewKey=""});}
     applyVisual();
   }
   function applyVisual(){
-    const has=Boolean(chosen&&resolve(chosen));
+    const has=Boolean(chosen&&previewReady);
     $g("companionCanvas").hidden=!specialFx;
     $g("coachCanvas").hidden=specialFx||!has;
     $g("coachVisualText").hidden=specialFx||has;
-    $g("coachVisualText").textContent=chosen?"待補逐格示範\n點開查看技術步驟":"選擇動作\n開始複習";
+    $g("coachVisualText").textContent=chosen?"點開 2D 示範":"選擇動作\n開始複習";
   }
   function syncNext(day,base){
     lastDay=day;
@@ -181,9 +190,9 @@
     nextIds=ids;if(!same||!ids.includes(chosen))chosen=ids[0]||null;
     setMain();
     for(const b of document.querySelectorAll("[data-move]")){
-      const ready=Boolean(resolve(b.dataset.move));
+      const ready=!!lessons[b.dataset.move];
       b.dataset.guideReady=String(ready);
-      b.title=ready?"查看五条悟逐格示範":"查看技術步驟，逐格示範待補";
+      b.title=ready?"查看三種造型的 2D 動作示範":"查看教學重點";
     }
   }
   function openNext(){
@@ -206,26 +215,26 @@
   }
   function renderList(){
     const groups=allMovements(),ids=groups.flatMap(g=>g.ids);
-    const available=ids.filter(id=>Boolean(resolve(id))).length;
-    const selected=ids.filter(id=>Boolean(data[id]?.variants?.[era])).length;
-    const allEra=ids.filter(id=>Object.keys(data[id]?.variants||{}).length===3).length;
-    $g("guideCoverage").textContent="已上線 "+available+"／"+ids.length+" 種動作；"+eraNames[era]+" "+selected+" 種；三時期全部完成 "+allEra+" 種。";
+    const count=ids.filter(id=>lessons[id]&&checkpoints[id]).length;
+    $g("guideCoverage").textContent="2D 示範 "+count+"／"+ids.length+" 項 · 三款造型｜本造型另有 "+ids.filter(id=>resolve(id)).length+" 項逐格版";
     $g("guideListBody").replaceChildren();
+    const extra=Object.keys(moves).filter(id=>!ids.includes(id)&&lessons[id]&&checkpoints[id]);
+    if(extra.length)groups.push({day:null,ids:extra});
     for(const group of groups){
-      const h=document.createElement("h3");h.textContent=group.day.date+"｜首次出現";$g("guideListBody").append(h);
+      const h=document.createElement("h3");h.textContent=group.day?group.day.date+"｜首次出現":"延伸動作 · 不計入課表";$g("guideListBody").append(h);
       for(const id of group.ids){
         const row=document.createElement("div");row.className="guide-list-item";
         const r=resolve(id);
-        if(r)row.classList.add("ready");
-        const b=document.createElement("button");b.type="button";b.textContent=moves[id][0];b.onclick=()=>{$g("guideList").close();showMove(id);};
-        const label=document.createElement("span");label.textContent=r?(r.actual===era?"已上線・"+eraNames[era]:"已上線・"+eraNames[r.actual]+"版"):"動作待製作";
+        if(lessons[id])row.classList.add("ready");
+        const b=document.createElement("button");b.type="button";b.dataset.exercise=id;b.textContent=moves[id][0];b.onclick=()=>{$g("guideList").close();showMove(id);};
+        const label=document.createElement("span");label.textContent=r?"另有對照版":"36 格動畫";
         row.append(b,label);$g("guideListBody").append(row);
       }
     }
   }
   function openList(){renderList();$g("guideList").showModal();$g("guideList").scrollTop=0;}
   $g("coachOpen").onclick=openNext;$g("guideListOpen").onclick=openList;
-  const animate=now=>{if(!document.hidden){main.tick(now);if($g("animeMoveDemo").open)demo.tick(now);}requestAnimationFrame(animate);};
-  window.TrainingGuide={show,syncNext,setEra,openNext,special:value=>{specialFx=Boolean(value);applyVisual();},pauseMain:value=>main.pause(value),miniSource:()=>main.src&&main.ready?main.canvas:null,miniLabel:()=>chosen?"指導： "+moves[chosen][0]:"動作指導清單"};
+  const animate=now=>{if(!document.hidden){drawPreview(now);if($g("animeMoveDemo").open)demo.tick(now);}requestAnimationFrame(animate);};
+  window.TrainingGuide={show,syncNext,setEra,openNext,special:value=>{specialFx=Boolean(value);applyVisual();},pauseMain:value=>{previewPaused=value},miniSource:()=>previewReady?main.canvas:null,miniLabel:()=>chosen?"指導： "+moves[chosen][0]:"動作指導清單"};
   requestAnimationFrame(animate);
 })();

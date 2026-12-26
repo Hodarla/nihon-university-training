@@ -740,7 +740,7 @@ addEventListener("storage", (e) => {
 render();
 dayTimer();
 startJournal();
-let rig,
+let
   request,
   serial = 0;
 const characterKey="winter-character-era-v1";
@@ -753,33 +753,47 @@ function setEra(era){
   try{localStorage.setItem(characterKey,era)}catch{}
   $("demoEra").value=era;
   window.TrainingCompanion?.setEra(era);
-  rig?.setCharacter(era);
+
 }
 setEra(selectedEra);
 $("demo").onclose = () => {
+  if($("demo").open)return;
   serial++;
   cancelAnimationFrame(request);
+  window.onresize=null;
 };
 function showMove(id) {
-  window.TrainingCompanion.showMove(id, moves[id], () => showLegacyMove(id));
+  return openMotion(id);
 }
-async function showLegacyMove(id) {
+async function openMotion(id) {
   const token = ++serial;
   const [name, cue, safe] = moves[id];
   $("name").textContent = name;
   $("cue").textContent = cue;
   $("safe").textContent = safe;
+  const syncEra=()=>{
+    for(const b of all("#eraTabs button"))b.setAttribute("aria-pressed",String(b.dataset.era===selectedEra));
+    const flat=$("flatGuide");
+    flat.hidden=!window.GOJO_GUIDES?.[id]?.variants?.[selectedEra];
+    flat.onclick=()=>{$("demo").close();window.TrainingCompanion.showMove(id,moves[id],()=>showMove(id))};
+  };
+  let ready=false,film,version=0,lastFrame=-1;
+  const changeEra=e=>{setEra(e);syncEra();loadFilm()};
+  $("demoEra").onchange=()=>changeEra($("demoEra").value);
+  for(const b of all("#eraTabs button"))b.onclick=()=>changeEra(b.dataset.era);
+  syncEra();
   $("demo").showModal();
   $("demo").scrollTop = 0;
-  $("stage").textContent = "載入 3D 示範…";
+  $("stage").setAttribute("role","img");
+  const canvas=$("movie");
   $("shoeKey").hidden = true;
   let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches,
     slow = false,
     loop = true,
-    angle = lessons[id][0],
+
     t = playing ? 0 : 0.4,
     last = performance.now();
-  const angles = all("#angles button");
+
   const [, seconds, marks] = lessons[id];
   const stops = marks.split("|").map((mark) => {
     let [n, label] = mark.split(" ");
@@ -825,19 +839,16 @@ async function showLegacyMove(id) {
     $("play").textContent = playing ? "暫停" : t >= 1 ? "重播" : "播放";
     $("slow").classList.toggle("on", slow);
     $("loop").classList.toggle("on", loop);
-    angles.forEach((b, i) => b.classList.toggle("on", angle === i));
+    $("slow").setAttribute("aria-pressed",slow);
+    $("loop").setAttribute("aria-pressed",loop);
   }
-  let close = false;
-  const zoom = $("zoom");
-  zoom.disabled = true;
-  zoom.textContent = "放大";
-  zoom.onclick = () => {
-    close = !close;
-    zoom.textContent = close ? "全景" : "放大";
-    draw();
-  };
   const draw = () => {
-    rig.frame(id, t, angle, false, close);
+    if(!ready)return;
+    const f=Math.round(t*35);
+    if(lastFrame!==f){
+      Cel.paint(canvas,film,t);
+      lastFrame=f;
+    }
     updatePose();
     $("seek").value = t * 1000;
   };
@@ -863,7 +874,7 @@ async function showLegacyMove(id) {
   ].includes(id);
   const animate = (now) => {
     if (token !== serial || !$("demo").open) return;
-    if (playing && now >= holdUntil) {
+    if (ready && playing && now >= holdUntil) {
       if (t === 1 && loop) {
         t = 0;
         holdUntil = 0;
@@ -887,24 +898,34 @@ async function showLegacyMove(id) {
     request = requestAnimationFrame(animate);
   };
   const controls = all("#demo .controls button,#seek,#poses button");
-  controls.forEach((b) => (b.disabled = true));
-  try {
-    rig ??= await import("./rig.js?v=gojo4");
-    await rig.prepareCharacter?.();
-    if (token !== serial || !$("demo").open) return;
-    rig.mount($("stage"));
-    setEra(selectedEra);
-    $("demoEra").onchange=()=>{setEra($("demoEra").value);draw()};
-    zoom.disabled = false;
-    $("shoeKey").hidden = false;
-    draw();
-  } catch (err) {
-    $("stage").textContent =
-      "此裝置無法顯示 3D。請參閱下方文字說明並由教練示範。";
-    console.warn(err);
-    return;
+  async function loadFilm(){
+    const v=++version;
+    ready=false;
+    canvas.hidden=true;
+    $("movieStatus").textContent="載入動畫中…";
+    $("chapter").textContent=Cel.scenes[selectedEra];
+    $("shoeKey").hidden=true;
+    controls.forEach(b=>b.disabled=true);
+    try{
+      const clip=await Cel.load(id,selectedEra);
+      if(v!==version||serial!==token||!$("demo").open)return;
+      film=clip;
+      ready=true;
+      $("stage").setAttribute("aria-label",eraNames[selectedEra]+" · "+name+" · "+Cel.scenes[selectedEra]);
+      $("movieStatus").textContent="";
+      $("shoeKey").hidden=canvas.hidden=false;
+      controls.forEach(b=>b.disabled=false);
+      resize();
+      last=performance.now();
+    }catch{
+      if(v===version&&serial===token)$("movieStatus").textContent="無法載入動畫，請點選造型重試。";
+    }
   }
-  controls.forEach((b) => (b.disabled = false));
+  function resize(){
+    if(!ready||token!==serial||!$("demo").open)return;
+    canvas.width=Math.round(640*$("stage").clientWidth/$("stage").clientHeight);
+    canvas.height=640;lastFrame=-1;draw();
+  }
   $("play").onclick = () => {
     holdUntil = 0;
     if (t >= 1 && !playing) t = 0;
@@ -926,24 +947,19 @@ async function showLegacyMove(id) {
     draw();
     sync();
   };
-  angles.forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        angle = i;
-        draw();
-        sync();
-      }),
-  );
-  window.onresize = () => {
-    if (token === serial && $("demo").open) draw();
+  for(const step of [-1,1]) $(step<0?"prevFrame":"nextFrame").onclick=()=>{
+    t=Math.max(0,Math.min(35,Math.round(t*35)+step))/35;
+    playing=false;holdUntil=0;draw();sync();
   };
+  window.onresize=resize;
   sync();
   request = requestAnimationFrame(animate);
+  await loadFilm();
 }
 
-// Character presentation now lives in companion.js; the old technical viewer is opt-in.
+// Keep the exercise viewer and the character selector on the same era.
 document.addEventListener("companion-era", (event) => {
   selectedEra=event.detail;
   $("demoEra").value=selectedEra;
-  rig?.setCharacter(selectedEra);
+
 });
