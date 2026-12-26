@@ -1,0 +1,397 @@
+/* Each published entry corresponds to a reviewed whole-body motion, never an idle substitute.
+   variants indicate the actual artist-rendered era; no silent substitution of another technique. */
+window.GOJO_GUIDES = {
+  jog: {
+    variants: {
+      student:"gojo-anime/student-run.webp",
+      teacher:"gojo-anime/teacher-run.webp",
+      unmasked:"gojo-anime/unmasked-run.webp",
+    },
+    ms:95, note:"輕鬆跑姿參考；動畫速度不等於課表配速。",
+    steps:[
+      {title:"髖位",cue:"保持骨盆自然抬高，軀幹微前傾，不持續屈膝下沉。"},
+      {title:"擺臂",cue:"肩頸放鬆，手腳反向協調，手臂自然前後擺動。"},
+      {title:"腳步",cue:"輕柔交替落地，落點接近身體重心，保持步頻協調。"},
+    ]},
+  swing: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-swing.webp"
+    },
+    "ms": 130,
+    "note": "扶固定支點，前後擺腿，不強求幅度。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "準備",
+        "cue": "支撐腳站穩，扶固定支點。"
+      },
+      {
+        "frame": 3,
+        "title": "向前擺",
+        "cue": "從髖部帶動，不彎腰代償。"
+      },
+      {
+        "frame": 8,
+        "title": "回中",
+        "cue": "控制回到身體下方。"
+      },
+      {
+        "frame": 12,
+        "title": "向後擺",
+        "cue": "適度向後擺，髖與軀幹保持穩定。"
+      }
+    ]
+  },
+  hip: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-hip.webp"
+    },
+    "ms": 130,
+    "note": "動態髖活動；兩側交換。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "準備",
+        "cue": "單腳站穩，手輕扶支點。"
+      },
+      {
+        "frame": 4,
+        "title": "提膝",
+        "cue": "將活動腿提起，維持骨盆水平。"
+      },
+      {
+        "frame": 7,
+        "title": "開髖",
+        "cue": "提膝向外轉開，不強壓幅度。"
+      },
+      {
+        "frame": 12,
+        "title": "回正",
+        "cue": "將膝蓋收回正面後慢慢放下。"
+      }
+    ]
+  },
+  skip: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-skip.webp"
+    },
+    "ms": 130,
+    "note": "A-Skip 動作參考；小跳與節拍由教練確認。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "準備",
+        "cue": "身體直立，手臂自然擺動。"
+      },
+      {
+        "frame": 3,
+        "title": "提膝",
+        "cue": "提膝、勾腳，對側擺臂。"
+      },
+      {
+        "frame": 7,
+        "title": "落地換側",
+        "cue": "支撐腳小跳，再自然換側。"
+      }
+    ]
+  },
+  ankle: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-ankle.webp"
+    },
+    "ms": 130,
+    "note": "踝關節主動活動；只在舒適範圍。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "固定支撐",
+        "cue": "扶穩，提起活動腳，膝部穩定。"
+      },
+      {
+        "frame": 4,
+        "title": "踝部活動",
+        "cue": "腳尖下壓與勾腳交替，不甩膝。"
+      },
+      {
+        "frame": 11,
+        "title": "控制回位",
+        "cue": "在可控範圍緩慢回到起始角度。"
+      }
+    ]
+  },
+  balance: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-balance.webp"
+    },
+    "ms": 130,
+    "note": "單腳站立姿勢參考；動畫秒數不等於30秒。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "站穩",
+        "cue": "足底三點貼地，骨盆水平。"
+      },
+      {
+        "frame": 6,
+        "title": "抬起",
+        "cue": "另一腳微抬，支撐腳保持穩定。"
+      },
+      {
+        "frame": 11,
+        "title": "控制",
+        "cue": "維持平衡、自然呼吸，到課表秒數再換側。"
+      }
+    ]
+  },
+  back: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-back.webp"
+    },
+    "ms": 130,
+    "note": "小幅抬起頭胸，不仰頭。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "俯臥",
+        "cue": "骨盆貼地，頸部自然中立。"
+      },
+      {
+        "frame": 5,
+        "title": "抬胸",
+        "cue": "頭胸一起小幅離地。"
+      },
+      {
+        "frame": 8,
+        "title": "維持",
+        "cue": "保持頸背自然，避免腰部過伸。"
+      },
+      {
+        "frame": 12,
+        "title": "放下",
+        "cue": "緩慢回到地面。"
+      }
+    ]
+  },
+  drive: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-drive.webp"
+    },
+    "ms": 130,
+    "note": "等長姿勢建立與回位；維持時間依課表。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "前後站",
+        "cue": "雙手扶固定牆面，腳下防滑。"
+      },
+      {
+        "frame": 4,
+        "title": "建立推蹬",
+        "cue": "身體前傾、前膝自然彎曲，腳掌穩定。"
+      },
+      {
+        "frame": 8,
+        "title": "維持",
+        "cue": "雙手推牆、後腳持續施力，正常呼吸。"
+      },
+      {
+        "frame": 13,
+        "title": "回位",
+        "cue": "解除張力，回到站姿，再換側。"
+      }
+    ]
+  },
+  bridge: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-bridge.webp"
+    },
+    "ms": 130,
+    "note": "單腳臀橋；一側循環示意，另一側同法。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "準備",
+        "cue": "仰臥，一腳踩地，另一膝抬起。"
+      },
+      {
+        "frame": 3,
+        "title": "抬髖",
+        "cue": "收臀，推地抬髖，不用腰部代償。"
+      },
+      {
+        "frame": 6,
+        "title": "頂端",
+        "cue": "保持骨盆水平，頂端停一拍。"
+      },
+      {
+        "frame": 10,
+        "title": "緩降",
+        "cue": "控制骨盆下降，再重複或換側。"
+      }
+    ]
+  },
+  bug: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-bug.webp"
+    },
+    "ms": 130,
+    "note": "對側手腳伸展參考；左右交替由教練確認。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "準備",
+        "cue": "仰臥，髖膝抬起，雙手朝上。"
+      },
+      {
+        "frame": 2,
+        "title": "對側伸展",
+        "cue": "一側手與對側腿伸遠，腰背穩定。"
+      },
+      {
+        "frame": 7,
+        "title": "回中",
+        "cue": "緩慢回到起點，再換側。"
+      },
+      {
+        "frame": 10,
+        "title": "另一側",
+        "cue": "維持肋骨及骨盆穩定，縮短幅度也可以。"
+      }
+    ]
+  },
+  switchRun: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-switchRun.webp"
+    },
+    "ms": 130,
+    "note": "依序示意直膝跑、小步跑、高抬腿跑。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "直膝跑",
+        "cue": "從髖向前擺腿，膝自然不鎖死。"
+      },
+      {
+        "frame": 6,
+        "title": "小步跑",
+        "cue": "縮短步幅、保持腳步輕快。"
+      },
+      {
+        "frame": 10,
+        "title": "高抬腿跑",
+        "cue": "對側擺臂，提膝時骨盆穩定。"
+      }
+    ]
+  },
+  wall: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-wall.webp"
+    },
+    "ms": 130,
+    "note": "肩胛小幅滑動；保持手肘伸直。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "起始",
+        "cue": "雙手靠牆，身體接近一直線。"
+      },
+      {
+        "frame": 4,
+        "title": "胸口靠近",
+        "cue": "肩胛自然往脊柱方向靠攏，手肘不屈。"
+      },
+      {
+        "frame": 10,
+        "title": "推離",
+        "cue": "推牆使肩胛向外滑動，不聳肩。"
+      }
+    ]
+  },
+  shift: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-shift.webp"
+    },
+    "ms": 130,
+    "note": "徒手小幅左右轉移，不做深側蹲。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "寬站",
+        "cue": "腳掌貼地，膝微彎。"
+      },
+      {
+        "frame": 3,
+        "title": "移向一側",
+        "cue": "骨盆小幅平移，保持支撐與膝腳同向。"
+      },
+      {
+        "frame": 7,
+        "title": "換側",
+        "cue": "平穩通過中間轉向另一側。"
+      },
+      {
+        "frame": 13,
+        "title": "回中",
+        "cue": "站穩並保持自然呼吸。"
+      }
+    ]
+  },
+  ytw: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-ytw.webp"
+    },
+    "ms": 130,
+    "note": "Y-T-W 肩胛控制參考。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "Y",
+        "cue": "俯臥，雙臂向前斜上伸呈 Y。"
+      },
+      {
+        "frame": 3,
+        "title": "T",
+        "cue": "雙臂往側外展，肩頸放鬆。"
+      },
+      {
+        "frame": 8,
+        "title": "W",
+        "cue": "屈肘，肩胛向後下方控制。"
+      },
+      {
+        "frame": 14,
+        "title": "回位",
+        "cue": "雙臂緩慢回到起點，不過度挺腰。"
+      }
+    ]
+  },
+  rotate: {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-rotate.webp"
+    },
+    "ms": 130,
+    "note": "側棒式胸廓轉體，一側示意。",
+    "steps": [
+      {
+        "frame": 0,
+        "title": "支撐",
+        "cue": "前臂撐地，髖抬高，維持身體直線。"
+      },
+      {
+        "frame": 3,
+        "title": "向上展開",
+        "cue": "胸廓旋轉，上側手朝天花板。"
+      },
+      {
+        "frame": 7,
+        "title": "向內轉",
+        "cue": "上側手隨胸廓朝身體下方，髖保持穩定。"
+      },
+      {
+        "frame": 13,
+        "title": "展開回正",
+        "cue": "緩慢回到開展位置，支撐肩不下沉。"
+      }
+    ]
+  },
+};

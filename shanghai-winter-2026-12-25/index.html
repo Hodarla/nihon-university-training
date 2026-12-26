@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#102439" />
     <link rel="icon" href="data:," />
     <title>上海冬訓｜七項全能訓練日誌</title>
-    <link rel="stylesheet" href="style.css?v=gojo-anime1" />
+    <link rel="stylesheet" href="style.css?v=gojo-coach1" />
   </head>
   <body>
     <header>
@@ -40,16 +40,29 @@
           <div id="steps"></div>
           <div id="bar"></div>
         </nav>
-        <section id="trainingCompanion" class="training-companion" aria-label="五條悟訓練夥伴">
-          <button id="companionPreview" class="companion-visual" type="button" aria-label="放大角色動畫"><canvas id="companionCanvas" width="312" height="312" role="img" aria-label="五條悟動畫"></canvas></button>
+        <section id="trainingCompanion" class="training-companion" aria-label="五条悟動作指導">
+          <button id="companionPreview" class="companion-visual" type="button" aria-label="開啟當前動作指導">
+            <canvas id="companionCanvas" width="312" height="312" role="img" aria-label="五条悟術式動畫" hidden></canvas>
+            <canvas id="coachCanvas" width="312" height="312" role="img" aria-label="五条悟動作示範"></canvas>
+            <span id="coachVisualText" class="coach-visual-text" hidden></span>
+          </button>
           <div class="companion-copy">
-            <h2>五條悟 <span>訓練夥伴</span></h2>
-            <p id="companionStatus" aria-live="polite">待機</p>
+            <h2>五条悟 <span>動作指導</span></h2>
+            <strong id="coachTitle" class="coach-title">當前動作</strong>
+            <p id="coachCue" class="coach-cue"></p>
+            <p id="coachVariant" class="coach-variant"></p>
+            <div id="coachChoices" class="coach-choices"></div>
+            <p id="companionStatus" aria-live="polite" class="coach-status"></p>
             <label class="companion-label" for="companionEra">角色時期</label>
             <select id="companionEra" aria-label="選擇五條悟時期">
               <option value="student">學生・墨鏡</option><option value="teacher">成年・眼罩</option><option selected value="unmasked">成年・無眼罩</option>
             </select>
-            <div class="companion-controls"><button id="companionAuto" type="button" aria-pressed="true">跟隨訓練：開</button><button id="companionPause" type="button">暫停</button></div>
+            <div class="companion-controls">
+              <button id="coachOpen" type="button" class="coach-open">動作示範・分解教學</button>
+              <button id="guideListOpen" type="button">示範清單</button>
+              <button id="companionAuto" type="button" aria-pressed="true">術式獎勵：開</button>
+              <button id="companionPause" type="button">暫停</button>
+            </div>
           </div>
         </section>
         <div id="view"></div>
@@ -59,7 +72,7 @@
       <p id="warning" role="alert" hidden>
         無法儲存，請檢查瀏覽器的本機儲存設定。
       </p>
-      <div class="companion-footer" id="companionFooter" hidden><button id="companionMini" type="button" aria-label="查看目前夥伴動畫"><canvas id="companionMiniCanvas" width="312" height="312" aria-hidden="true"></canvas><span id="miniStatus"></span></button></div>
+      <div class="companion-footer" id="companionFooter" hidden><button id="companionMini" type="button" aria-label="查看當前動作指導"><canvas id="companionMiniCanvas" width="312" height="312" aria-hidden="true"></canvas><span id="miniStatus"></span></button></div>
       <div>
         <button id="resume">下一項</button><strong id="progress"></strong
         ><button id="clock" aria-label="設定倒數">◷ 01:00</button
@@ -122,14 +135,37 @@
       <p id="cue"></p>
       <p class="note" id="safe"></p>
     </dialog>
-    <dialog id="animeMoveDemo">
+    <dialog id="animeMoveDemo" aria-labelledby="animeMoveName">
       <div class="top"><h2 id="animeMoveName"></h2><button onclick="this.closest('dialog').close()">關閉</button></div>
-      <div id="animeMoveStage" class="anime-stage"><canvas id="animeMoveCanvas" width="312" height="312" role="img" aria-label="五條悟陪伴動畫"></canvas></div>
-      <p id="animeMoveLabel" class="character-caption"></p>
-      <p id="animeMoveCue"></p>
+      <label class="character-select">指導角色<select id="guideEra" aria-label="選擇指導角色時期">
+        <option value="student">學生時期 · 墨鏡</option><option value="teacher">成年時期 · 眼罩</option><option selected value="unmasked">成年時期 · 無眼罩</option>
+      </select></label>
+      <p id="animeMoveLabel" class="coach-guide-variant"></p>
+      <div id="animeMoveStage" class="anime-stage guide-stage">
+        <canvas id="animeMoveCanvas" width="312" height="312" role="img" aria-label="五条悟動作示範"></canvas>
+        <div id="guideEmpty" hidden><strong>此動作的逐格動漫正在製作</strong><p>下方保留完整技術步驟與教練提示；不播放不相符的動畫。</p></div>
+      </div>
+      <div id="guideTimeline">
+        <label class="guide-range-label">動作進度 <output id="guideFrameText">1 / 16</output></label>
+        <input type="range" id="guideSeek" min="0" max="15" step="1" value="0" aria-label="逐格動作進度">
+        <div class="controls guide-player-tools">
+          <button id="guideBack" type="button">上一格</button><button id="animeMovePlay" type="button">暫停</button>
+          <button id="guideForward" type="button">下一格</button><button id="guideSlow" type="button" aria-pressed="false">慢速 ½</button>
+          <button id="guideReplay" type="button">重播</button>
+        </div>
+      </div>
+      <section class="coach-instruction"><h3>五条悟的指導重點</h3><p id="animeMoveCue"></p>
+        <div id="guidePhases"></div><p id="guidePhaseCue" class="guide-phase-cue" role="status"></p>
+      </section>
       <p class="note" id="animeMoveSafe"></p>
-      <div class="controls"><button id="animeMovePlay" type="button">暫停</button><button id="animeMoveLegacy" type="button">原有 3D 技術示意</button></div>
-      <small>動漫為陪伴與一般動作參考；原有技術示意另提供角度、慢放與停格，實際動作由教練確認。</small>
+      <button id="animeMoveLegacy" type="button" hidden class="legacy-guide-button">原有技術示意</button>
+      <p class="guide-disclaimer">逐格動漫為動作參考，並非實測生物力學。技術、負荷與練習節奏仍以教練確認為準。</p>
+    </dialog>
+    <dialog id="guideList" aria-labelledby="guideListTitle">
+      <div class="top"><h2 id="guideListTitle">冬訓動作示範清單</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
+      <p id="guideCoverage" role="status"></p>
+      <p class="guide-disclaimer">按首次出現日期排列；同一動作跨日共用同一組示範。先完成當前常用動作，三個時期的版本逐批補齊。</p>
+      <div id="guideListBody"></div>
     </dialog>
     <dialog id="characterDemo">
       <div class="top"><h2>五條悟 · 角色動畫</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
@@ -148,8 +184,10 @@
     <script src="plan.js?v=archive2"></script>
     <script src="moves.js?v=winter3"></script>
     <script src="archive.js?v=archive2"></script>
-    <script src="companion.js?v=gojo-anime1"></script>
-    <script src="app.js?v=gojo-anime1"></script>
+    <script src="guide-data.js?v=gojo-coach1"></script>
+    <script src="guide.js?v=gojo-coach1"></script>
+    <script src="companion.js?v=gojo-coach1"></script>
+    <script src="app.js?v=gojo-coach1"></script>
   </body>
 </html>
 

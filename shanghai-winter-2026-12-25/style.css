@@ -816,3 +816,53 @@ aside {
 body.companion-docked {padding-bottom:calc(137px + env(safe-area-inset-bottom));}
 @media(max-width:420px){.training-companion{gap:10px;grid-template-columns:112px minmax(0,1fr);padding:9px}.companion-copy h2{font-size:18px}.companion-copy h2 span{display:block;font-size:12px}.companion-controls button{padding:4px 6px;font-size:11px}}
 @media print {#trainingCompanion,#companionFooter,#animeMoveDemo{display:none!important}}
+
+/* The exerciser is the instructor: exact movement first, rewards secondary. */
+.companion-visual {position:relative; min-height:110px;align-self:stretch;aspect-ratio:1;}
+.companion-visual canvas[hidden],#companionMiniCanvas[hidden] {display:none!important;}
+.companion-visual canvas {max-width:100%;max-height:100%;object-fit:contain}
+.coach-visual-text {display:grid;place-content:center;padding:12px;font-size:13px;font-weight:700;line-height:1.5;color:#303a55;text-align:center}
+.coach-visual-text[hidden]{display:none}
+.coach-title{display:block;margin-top:5px;color:#293050;font-size:17px;line-height:1.4;}
+.companion-copy .coach-cue{font-weight:500;color:#3e4b62;font-size:13px;margin:5px 0;line-height:1.5;}
+.companion-copy .coach-variant{font-weight:600;font-size:12px;color:#655b83;margin:3px 0}
+.companion-copy .coach-status{font-size:12px;margin:4px 0;color:#5b4a85}
+.coach-choices{display:flex;gap:4px;flex-wrap:wrap}
+.coach-choices button{padding:3px 7px;min-height:30px;font-size:12px}
+.coach-choices button[aria-pressed=true]{background:#44376f;color:#fff}
+.companion-controls .coach-open{background:#44376f;color:#fff;border-color:#44376f;font-size:13px;font-weight:750}
+#guideListOpen{background:white}
+#animeMoveDemo{width:min(700px,calc(100vw - 24px));max-height:94dvh;padding:18px}
+#animeMoveDemo .top{margin:0 0 8px}
+.guide-stage{height:clamp(220px,42dvh,390px)}
+.guide-stage canvas{max-width:100%;max-height:100%;object-fit:contain}
+.guide-stage:has(#guideEmpty:not([hidden])){height:auto;min-height:112px;background:#edf0f7;padding:18px;color:#323e57;}
+#guideEmpty{text-align:center;}
+#guideEmpty p{font-size:13px;margin:6px 0 0;}
+#guideEmpty[hidden],#guideTimeline[hidden]{display:none!important;}
+#animeMoveCanvas[hidden]{display:none!important}
+.coach-guide-variant{font-size:13px;font-weight:600;color:#5d527c;margin:0 0 6px;}
+.guide-range-label{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#495473;margin:0;}
+#guideSeek{width:100%;min-height:30px;padding:0;accent-color:#554593;}
+.guide-player-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:4px 0 10px;}
+.guide-player-tools button{min-height:38px;font-size:13px;padding:4px 2px;}
+#guideSlow[aria-pressed=true]{background:#dcd2f8;color:#37276c}
+.coach-instruction{margin:10px 0;background:#f4f3f9;border:1px solid #e2dff1;border-radius:12px;padding:12px;}
+.coach-instruction h3{margin:0;font-size:16px;color:#3d3463}
+#animeMoveCue{margin:6px 0 10px;line-height:1.6}
+#guidePhases{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:5px}
+#guidePhases button{min-height:38px;padding:5px;font-size:13px;color:#51466f;background:#fff;border:1px solid #d8d3e6}
+#guidePhases button[aria-pressed=true]{background:#44376f;color:white;border-color:#44376f}
+.guide-phase-cue{background:white;border-radius:8px;padding:9px 10px;margin:8px 0 0;font-size:14px;color:#2d3851;}
+.legacy-guide-button{font-size:13px;min-height:36px}
+.guide-disclaimer{color:#665e74;font-size:12px;margin:7px 0;}
+#guideList{width:min(700px,calc(100vw - 24px));max-height:92dvh;overflow:auto}
+#guideListBody h3{font:700 15px/1.4 inherit;margin:16px 0 6px}
+.guide-list-item{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #e1e5ed;padding:6px 0;}
+.guide-list-item button{min-height:34px;font-size:13px;padding:5px 10px;max-width:65%;text-align:left}
+.guide-list-item span{font-size:12px;color:#64617a;text-align:right}
+.guide-list-item.ready span{color:#176761;font-weight:650}
+.clips button[data-guide-ready=true]{background:#e8e5f6;color:#44376f}
+.clips button[data-guide-ready=true]:before{content:"▶ "}
+@media(max-width:480px){.training-companion{grid-template-columns:110px minmax(0,1fr);align-items:start}.companion-visual{min-height:110px;align-self:start}.guide-player-tools button{font-size:11px}.coach-title{font-size:15px}.companion-copy .coach-cue{font-size:12px}.companion-controls .coach-open{font-size:12px}.coach-variant{font-size:11px}}
+@media print{#guideList{display:none!important}}

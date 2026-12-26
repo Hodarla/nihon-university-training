@@ -93,9 +93,9 @@
       c.restore();
     }
   }
-  const main=new Player(by("companionCanvas")), preview=new Player(by("characterCanvas")), move=new Player(by("animeMoveCanvas"));
+  const main=new Player(by("companionCanvas")), preview=new Player(by("characterCanvas"));
   const mini=by("companionMiniCanvas").getContext("2d");
-  let miniVisible=false,previewAction="idle",moveAction="idle";
+  let miniVisible=false,previewAction="idle";
   function status() {
     if(!auto)return {action:"idle",label:"待機・自動切換已關閉"};
     if(reward)return reward;
@@ -105,9 +105,11 @@
   function refresh(force=false) {
     const s=status();
     main.set(era,s.action,force);main.pause(paused);
+    window.TrainingGuide?.special(auto && Boolean(reward||rest));
+    window.TrainingGuide?.pauseMain(paused);
     by("companionStatus").textContent=s.label;
     by("miniStatus").textContent=s.label;
-    by("companionAuto").textContent="跟隨訓練："+(auto?"開":"關");
+    by("companionAuto").textContent="術式獎勵："+(auto?"開":"關");
     by("companionAuto").setAttribute("aria-pressed",String(auto));
     by("companionPause").textContent=paused?"播放":"暫停";
     by("companionEra").value=era;by("characterEra").value=era;by("demoEra").value=era;
@@ -117,7 +119,7 @@
     const changed=e!==era;
     era=e;write(erasKey,e);refresh(changed);
     if(by("characterDemo").open) {preview.set(era,previewAction,changed);previewSync();}
-    if(by("animeMoveDemo").open)move.set(era,moveAction,changed);
+    window.TrainingGuide?.setEra(era);
     if(changed){document.dispatchEvent(new CustomEvent("companion-era",{detail:e}));}
     // Warm only the selected era after initial visual is available.
     for(const a of ["idle","run","purple","domain","squat"])loadAtlas(era,a).catch(()=>{});
@@ -159,7 +161,8 @@
     const complete=base.length>0&&base.every(e=>e.checked), groups=groupState(day,list);
     const next=base.find(e=>!e.checked)?.dataset.k||"";
     baseAction=/^rd\d+$/.test(next)?"run":"idle";
-    baseLabel=complete?"基礎課表已完成・辛苦了！":day.level==="休息"?"恢復日・待機":baseAction==="run"?"心肺耐力・自然跑步":/^s\d+/.test(next)?"全身補強・陪伴待機":/^dd\d+/.test(next)?"專項技術・陪伴待機":"待機・準備訓練";
+    baseLabel=complete?"基礎課表已完成・辛苦了！":day.level==="休息"?"恢復日・待機":baseAction==="run"?"心肺耐力・跑姿指導":/^s\d+/.test(next)?"全身補強・動作指導":/^dd\d+/.test(next)?"專項技術・動作指導":"準備訓練・查看動作";
+    window.TrainingGuide?.syncNext(day,base);
     const old=lastState;lastState={date:day.date,complete,groups};
     if(old?.date!==day.date){reward=null;clearTimeout(rewardTimer);refresh();return;}
     if(checkedNow && !old.complete && complete) celebrate("domain","基礎課表完成・無量空處！");
@@ -184,8 +187,8 @@
   };
   by("companionPause").onclick=()=>{paused=!paused;refresh();};
   by("openCharacter").onclick=open;
-  by("companionPreview").onclick=open;
-  by("companionMini").onclick=open;
+  by("companionPreview").onclick=()=>{window.TrainingGuide?.openNext();};
+  by("companionMini").onclick=()=>{window.TrainingGuide?.openNext();};
   by("characterPlay").onclick=()=>{preview.pause(!preview.paused);previewSync();};
   by("characterZoom").onclick=()=>{preview.zoom=!preview.zoom;preview.paint();previewSync();};
   document.querySelectorAll("[data-character-action]").forEach(b=>b.onclick=()=>{
@@ -193,14 +196,7 @@
     previewAction=a;preview.set(era,a,true);preview.pause(false);previewSync();
   });
   function showMove(id,info,legacy) {
-    by("animeMoveName").textContent=info[0];by("animeMoveCue").textContent=info[1];by("animeMoveSafe").textContent=info[2];
-    moveAction=["jog","tempo","returnRun"].includes(id)?"run":"idle";
-    by("animeMoveLabel").textContent=moveAction==="run"?"動漫輕跑參考（非配速或折返技術示範）":"五條悟陪伴・請依文字提示與教練示範";
-    by("animeMoveDemo").showModal();
-    move.set(era,moveAction,true);move.pause(reduced);
-    by("animeMovePlay").textContent=move.paused?"播放":"暫停";
-    by("animeMovePlay").onclick=()=>{move.pause(!move.paused);by("animeMovePlay").textContent=move.paused?"播放":"暫停";};
-    by("animeMoveLegacy").onclick=()=>{by("animeMoveDemo").close();legacy();};
+    window.TrainingGuide.show(id,info,legacy);
   }
   const dock=(visible)=>{
     miniVisible=visible;by("companionFooter").hidden=!visible;
@@ -209,13 +205,17 @@
   if("IntersectionObserver" in window) {
     new IntersectionObserver(([entry])=>dock(!entry.isIntersecting),{threshold:0.06}).observe(by("trainingCompanion"));
   }
-  document.addEventListener("visibilitychange",()=>{main.last=preview.last=move.last=0;});
+  document.addEventListener("visibilitychange",()=>{main.last=preview.last=0;});
   const frame=now=>{
     if(!document.hidden){
       main.update(now);
       if(by("characterDemo").open)preview.update(now);
-      if(by("animeMoveDemo").open)move.update(now);
-      if(miniVisible&&mini){mini.clearRect(0,0,312,312);mini.drawImage(main.canvas,0,0);}
+      if(miniVisible&&mini){
+        const src=(auto&&(rest||reward))?main.canvas:window.TrainingGuide?.miniSource();
+        by("companionMiniCanvas").hidden=!src;
+        if(src){mini.clearRect(0,0,312,312);mini.drawImage(src,0,0);}
+        if(!(auto&&(rest||reward)))by("miniStatus").textContent=window.TrainingGuide?.miniLabel()||"訓練動作指導";
+      }
     }
     requestAnimationFrame(frame);
   };
