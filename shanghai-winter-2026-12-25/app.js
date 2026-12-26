@@ -771,6 +771,7 @@ async function openMotion(id) {
   $("name").textContent = name;
   $("cue").textContent = cue;
   $("safe").textContent = safe;
+  window.renderEvidence?.(id);
   const syncEra=()=>{
     for(const b of all("#eraTabs button"))b.setAttribute("aria-pressed",String(b.dataset.era===selectedEra));
     const flat=$("flatGuide");

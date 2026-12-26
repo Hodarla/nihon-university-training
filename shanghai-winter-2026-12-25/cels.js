@@ -8,7 +8,7 @@ window.Cel = (() => {
   const cache = new Map();
   function get(url, bitmap = false) {
     if (cache.has(url)) return cache.get(url);
-    const src = url + "?v=motion2";
+    const src = url + "?v=tokyo3";
     const task = bitmap
       ? (async () => {
           const im = new Image();

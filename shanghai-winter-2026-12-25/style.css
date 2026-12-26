@@ -870,3 +870,8 @@ body.companion-docked {padding-bottom:calc(137px + env(safe-area-inset-bottom));
 
 #stage{display:grid;place-items:center;overflow:hidden;padding:0;position:relative}
 #movie[hidden]{display:none}#movieStatus{position:absolute}#movieStatus:empty{display:none}
+#evidence{margin:12px 0;padding:0 12px;background:#f1f5fa;color:#243957;border-radius:12px;text-align:left;font-size:14px;line-height:1.6}
+#evidence summary{cursor:pointer;font-weight:700;padding:12px 0}
+#evidence p{margin:0 0 6px}
+#evidence a{display:flex;align-items:center;min-height:44px;border-top:1px solid #d7dfee;color:#096462;overflow-wrap:anywhere}
+#evidence small{display:block;padding:6px 0 12px}
