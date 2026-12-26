@@ -741,6 +741,19 @@ startJournal();
 let rig,
   request,
   serial = 0;
+const characterKey="winter-character-era-v1";
+const eraNames={student:"學生時期・墨鏡",teacher:"成年時期・眼罩",unmasked:"成年時期・無眼罩"};
+let selectedEra="unmasked";
+try {const saved=localStorage.getItem(characterKey); if(saved in eraNames) selectedEra=saved;}catch{}
+function setEra(era){
+  if(!(era in eraNames)) return;
+  selectedEra=era;
+  try{localStorage.setItem(characterKey,era)}catch{}
+  $("demoEra").value=era;
+  $("characterEra").value=era;
+  rig?.setCharacter(era);
+}
+setEra(selectedEra);
 $("demo").onclose = () => {
   serial++;
   cancelAnimationFrame(request);
@@ -871,9 +884,11 @@ async function showMove(id) {
   const controls = all("#demo .controls button,#seek,#poses button");
   controls.forEach((b) => (b.disabled = true));
   try {
-    rig ??= await import("./rig.js?v=winter3");
+    rig ??= await import("./rig.js?v=gojo3");
     if (token !== serial || !$("demo").open) return;
     rig.mount($("stage"));
+    setEra(selectedEra);
+    $("demoEra").onchange=()=>{setEra($("demoEra").value);draw()};
     zoom.disabled = false;
     $("shoeKey").hidden = false;
     draw();
@@ -919,3 +934,40 @@ async function showMove(id) {
   sync();
   request = requestAnimationFrame(animate);
 }
+
+// Isolated character showcase; training pose playback and records are unchanged.
+$("characterDemo").onclose=()=>{serial++;cancelAnimationFrame(request);};
+$("openCharacter").onclick=async()=>{
+  const token=++serial;
+  cancelAnimationFrame(request);
+  $("characterDemo").showModal();
+  $("characterStage").textContent="載入 3D 角色…";
+  let action="gojoIdle",angle=0,t=0,last=performance.now();
+  let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const actionName={gojoIdle:"待機",gojoWalk:"走路",gojoJump:"跳躍",gojoDomain:"無量空處"};
+  const duration={gojoIdle:2.8,gojoWalk:1.4,gojoJump:1.6,gojoDomain:3.2};
+  const actionButtons=all("[data-character-action]"),angleButtons=all("#characterAngles [data-angle]");
+  const sync=()=>{
+    $("characterCaption").textContent=eraNames[selectedEra]+" · "+actionName[action];
+    actionButtons.forEach(b=>{b.classList.toggle("on",action===b.dataset.characterAction);b.setAttribute("aria-pressed",String(action===b.dataset.characterAction))});
+    angleButtons.forEach(b=>{b.classList.toggle("on",angle===Number(b.dataset.angle));b.setAttribute("aria-pressed",String(angle===Number(b.dataset.angle)))});
+    $("characterPlay").textContent=playing?"暫停":"播放";
+  };
+  const draw=()=>{if(token!==serial) return;rig.frame(action,t,angle,false,true)};
+  const animate=now=>{
+    if(token!==serial||!$("characterDemo").open)return;
+    if(playing){t=(t+Math.min(.1,(now-last)/1000)/duration[action])%1;draw()}
+    last=now;request=requestAnimationFrame(animate)
+  };
+  try{
+    rig??=await import("./rig.js?v=gojo3");
+    if(token!==serial||!$("characterDemo").open)return;
+    rig.mount($("characterStage"));setEra(selectedEra);
+  }catch(e){$("characterStage").textContent="此裝置暫時無法顯示 3D 角色";console.warn(e);return}
+  $("characterEra").onchange=()=>{setEra($("characterEra").value);sync();draw()};
+  actionButtons.forEach(b=>b.onclick=()=>{action=b.dataset.characterAction;t=0;playing=true;sync();draw()});
+  angleButtons.forEach(b=>b.onclick=()=>{angle=Number(b.dataset.angle);sync();draw()});
+  $("characterPlay").onclick=()=>{playing=!playing;sync();draw()};
+  window.onresize=()=>{if(token===serial&&$("characterDemo").open)draw()};
+  sync();draw();request=requestAnimationFrame(animate);
+};
