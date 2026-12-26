@@ -46,7 +46,106 @@
   };
   const drills = window.drillSources || {};
   Object.assign(sources, drills);
+  const trackClips = {
+  "accel": [
+    "看支撐腳向後推、對側手向前擺。動畫從跑動開始，逐步抬身，不示範預備起跑姿勢。",
+    [
+      "https://www.youtube.com/watch?v=GzZjzBm-56k&t=12s",
+      "起跑後加速 · 0:12"
+    ]
+  ],
+  "approach": [
+    "看倒數第二步髖位略降，最後一步快速踩下。已減少接近板前的前傾，無須重新起跑加速。",
+    [
+      "https://www.youtube.com/watch?v=xZP2FNoAL8w&t=18s",
+      "近板最後兩步 · 0:18"
+    ]
+  ],
+  "high": [
+    "看支撐腿由屈到伸、擺動膝上提。影片為跑跳分解，雙臂時序另看下方比賽片段。動畫只到起跳騰空。",
+    [
+      "https://www.youtube.com/watch?v=TIue1jR51j8&t=213s",
+      "起跳支撐與擺膝 · 3:33"
+    ]
+  ],
+  "hurdle": [
+    "先看前導膝越欄，再看後腿屈膝外展與前擺。已調整過欄手臂彎曲程度。欄高與步點由教練決定。",
+    [
+      "https://www.youtube.com/watch?v=RSTkcaqKuzw&t=128s",
+      "女子跨欄技術分析 · 2:08"
+    ]
+  ],
+  "jav": [
+    "觀察前腳支撐後，髖先轉、手仍留在後方，肘再領手向前。示範保留收步，未包含完整助跑。",
+    [
+      "https://www.youtube.com/watch?v=MS2QJtM1cRE&t=315s",
+      "原地投擲出手 · 5:15"
+    ]
+  ],
+  "returnRun": [
+    "只看跑過白線前繼續換腳。課表不做壓線，過線後逐步縮短步幅，再走回反向起點。影片未呈現完整往返。",
+    [
+      "https://www.youtube.com/watch?v=2cduuswNVjQ&t=17s",
+      "跑過終點 · 0:17"
+    ]
+  ],
+  "shot": [
+    "後腿推地，髖轉向前，球留在頸側至最後推伸。動畫保留雙腳支撐，不模仿競賽換腳。",
+    [
+      "https://www.youtube.com/watch?v=7xNgqJ0kt-Y&t=103s",
+      "原地推鉛球 · 1:43"
+    ]
+  ],
+  "sprint": [
+    "只看抬身後的高速跑段，注意髖通過支撐腳與對側膝前擺。動畫不指定步長與速度。",
+    [
+      "https://www.youtube.com/watch?v=29xcEcWtlvI&t=3s",
+      "加速後途中跑 · 0:03"
+    ]
+  ],
+  "tempo": [
+    "放鬆肩膀、維持均勻節奏。影片是室內短直道示範，只對照連續跑姿。每趟秒數及休息依當日課表。",
+    [
+      "https://www.youtube.com/watch?v=DZWpaVV2v4E&t=39s",
+      "節奏跑步態 · 0:39"
+    ]
+  ]
+};
+  for (const [id, [note, video]] of Object.entries(trackClips)) {
+    sources[id] = [note, video, ...sources[id].slice(1)];
+  }
+  const limits = {
+  "switchRun": "三段分開看，依課表順序銜接",
+  "two": "只對照步點與蹬離，落地腳依教練指示",
+  "returnRun": "影片只到過線，放慢後再走回",
+  "ankle": "看站姿與勾腳，略過繞圈",
+  "shrug": "只看蹬伸順序，本課徒手",
+  "twist": "只看斜向回升，從髖旁開始",
+  "fastrow": "看槓路，快拉慢放依課表",
+  "high": "只看起跳，擺臂另見比賽片段",
+  "jav": "只看出手段，步法依教練指示",
+  "shot": "只看推球段，不做換腳",
+  "approach": "只看近板最後兩步",
+  "accel": "從跑動開始看，不含起跑預備",
+  "push": "雙手留在台面，推回速度依課表",
+  "tempo": "只看跑姿，配速依課表",
+  "quick": "影片原地，課表小幅向前",
+  "swing": "影片扶牆，站不穩時請扶固定物",
+  "plank": "影片上手扶髖，動畫上手伸直",
+  "jog": "只看跑姿，不套用跑步機設定",
+  "slowRdl": "只對照三秒下放，停頓依課表",
+  "suitcase": "只示範站穩後的持重段",
+  "snap": "只對照髖折疊，站起速度依課表",
+  "box": "站穩後走下箱，再做下一次",
+  "three": "只看三步節奏，欄距依課表",
+  "side": "只看側蹬與跟步，動畫縮短移動距離",
+  "soleus": "動畫縮短停留，實做維持 30 秒",
+  "sprint": "只看途中跑，不模仿影片強度"
+};
   window.renderEvidence = (id) => {
+    const tip = document.getElementById("compareTip");
+    tip.textContent = limits[id] ? "影片對照｜" + limits[id] : "";
+    tip.hidden = !limits[id];
     const box = document.getElementById("evidence");
     box.open = false;
     box.hidden = !sources[id];
@@ -54,7 +153,7 @@
     if (box.hidden) return;
     const [note, ...links] = sources[id];
     const summary = document.createElement("summary");
-    summary.textContent = drills[id] ? "教學影片與研究依據" : "比賽片段與研究依據";
+    summary.textContent = drills[id] ? "教學影片與研究依據" : "教學影片、比賽與研究";
     const text = document.createElement("p");
     text.textContent = note;
     box.append(summary, text);
@@ -67,6 +166,7 @@
       }
       const a = document.createElement("a");
       a.href = href;
+      a.referrerPolicy = "no-referrer";
       a.rel = "noopener noreferrer";
       a.target = "_blank";
       a.textContent = label + " ↗";

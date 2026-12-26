@@ -875,3 +875,5 @@ body.companion-docked {padding-bottom:calc(137px + env(safe-area-inset-bottom));
 #evidence p{margin:0 0 6px}
 #evidence a{display:flex;align-items:center;min-height:44px;border-top:1px solid #d7dfee;color:#096462;overflow-wrap:anywhere}
 #evidence small{display:block;padding:6px 0 12px}
+
+#compareTip{font-size:13px;line-height:1.5;color:#714300;background:#fff5dc;padding:6px 10px;border-radius:8px;margin:6px 0;overflow-wrap:anywhere}

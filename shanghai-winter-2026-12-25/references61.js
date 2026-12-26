@@ -11,10 +11,10 @@ window.drillSources = {
     ]
   ],
   "swing": [
-    "影片有扶架。保留原地單腿支撐，縮小後擺，腿從髖部前後擺。研究只涉及動態熱身。",
+    "影片扶牆，動畫雙臂張開。看支撐膝微彎，腿從髖部前後擺動。若不穩請扶固定物。",
     [
-      "https://www.youtube.com/watch?v=0XvKtEZ4i38&t=8s",
-      "教學對照 · 0:08"
+      "https://www.youtube.com/watch?v=difYoBtZi2s&t=17s",
+      "扶牆前後擺腿 · 0:17"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/29300214/",
@@ -77,10 +77,18 @@ window.drillSources = {
     ]
   ],
   "switchRun": [
-    "影片只參考跑姿切換。沿用課表三段順序，調整直膝回扒、小步幅與末段提膝位置。",
+    "依序看三段，再回到動畫練習轉換。未找到完全相同的連續組合。第二段影片是原地小步，課表保留向前跑。",
     [
-      "https://www.youtube.com/watch?v=BwfkOmdwnJI&t=35s",
-      "教學對照 · 0:35"
+      "https://www.youtube.com/watch?v=_kSFiDtxnzE&t=41s",
+      "① 直膝跑 · 0:41"
+    ],
+    [
+      "https://www.youtube.com/watch?v=eT5M1goPDhY&t=12s",
+      "② 小步跑 · 0:12"
+    ],
+    [
+      "https://www.youtube.com/watch?v=LJMrXG_vPQ8&t=10s",
+      "③ 高抬腿 · 0:10"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/39058574/",
@@ -88,10 +96,10 @@ window.drillSources = {
     ]
   ],
   "quick": [
-    "縮小腳離地高度和跨距，保留足部滾動。影片為踝步練習，節奏僅供對照。",
+    "低幅交替抬腳，控制上下起伏。影片是原地版，動畫保留微幅前進。",
     [
-      "https://www.youtube.com/watch?v=U5NdrqYicEI&t=14s",
-      "教學對照 · 0:14"
+      "https://www.youtube.com/watch?v=eT5M1goPDhY&t=12s",
+      "原地快速換腳 · 0:12"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/39058574/",
@@ -132,10 +140,14 @@ window.drillSources = {
     ]
   ],
   "two": [
-    "影片為兩步快跑，僅對照兩次換腳。保留課表的起跳段，減少過欄時多餘的收腿。欄跳研究不決定本課高度。",
+    "先看兩步換腳，再看單腳越欄。第二支是同腳連跳，只參考蹬離，請勿照搬落地方式。課表為兩步後右腳蹬離、左腳落地，起跳腳與欄距先由教練確認。",
     [
       "https://www.youtube.com/watch?v=w3VtH2HRUks&t=15s",
-      "教學對照 · 0:15"
+      "兩步換腳 · 0:15"
+    ],
+    [
+      "https://www.youtube.com/watch?v=4xKoiwM84To&t=3s",
+      "單腳越欄分解 · 0:03"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/37519153/",
@@ -154,10 +166,10 @@ window.drillSources = {
     ]
   ],
   "snap": [
-    "參考輕負荷髖折疊，改成徒手快速伸髖。讓髖更往後坐，站直時不再往前頂。研究比較兩種硬舉。",
+    "先將髖部後移，軀幹和骨盆一起回正。課表加快伸髖段，站直時不後仰。",
     [
-      "https://www.youtube.com/watch?v=TLolkLtSfeY&t=7s",
-      "教學對照 · 0:07"
+      "https://www.youtube.com/watch?v=e3bJ56AgCss&t=1s",
+      "徒手髖折疊 · 0:01"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/30662500/",
@@ -176,10 +188,10 @@ window.drillSources = {
     ]
   ],
   "push": [
-    "影片含離手變化，本課雙手留在台面。縮短下沉幅度並加快推回，頭、髖和腳跟一起移動。",
+    "觀察手掌留在凳面、軀幹整體推回。課表加快推回速度，雙手仍要保持接觸。",
     [
-      "https://www.youtube.com/watch?v=LyyKGQwmrCQ&t=3s",
-      "教學對照 · 0:03"
+      "https://www.youtube.com/watch?v=E--Ls5QtFqI&t=6s",
+      "高台伏地挺身 · 0:06"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/21873902/",
@@ -220,10 +232,10 @@ window.drillSources = {
     ]
   ],
   "plate": [
-    "影片為胸前抱重變化。保留槓片，加入坐髖和軀幹微前傾，兩腳留地。",
+    "槓片抱近胸口。先向側邊跨出，踩穩再坐髖，另一腿伸長。用跨出腳推回原站距，左右可互換。",
     [
-      "https://www.youtube.com/watch?v=u7xBWwDNBf4&t=10s",
-      "教學對照 · 0:10"
+      "https://www.youtube.com/watch?v=9vCPnMwS9Gw&t=2s",
+      "槓片側弓步 · 0:02"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/23584319/",
@@ -231,10 +243,10 @@ window.drillSources = {
     ]
   ],
   "side": [
-    "降低跟進腳的抬腳高度。影片有小障礙，本課只看側蹬和跟步，不交叉。",
+    "留意先跨出再跟進，手在胸前平衡，臀部稍向後。動畫只示範一步與回程，兩腳不交叉。",
     [
-      "https://www.youtube.com/watch?v=FvykRh7kTN8&t=6s",
-      "教學對照 · 0:06"
+      "https://www.youtube.com/watch?v=i1MgJw2eRx8&t=8s",
+      "側向滑步 · 0:08"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/27004656/",
@@ -253,10 +265,14 @@ window.drillSources = {
     ]
   ],
   "toe": [
-    "固定腳跟，縮小腳尖上抬幅度。影片有支撐，這裡只比對踝部。",
+    "先看全身站姿，再看腳部特寫。讓腳跟留地，雙側前腳掌一起抬起，緩慢放下。",
     [
-      "https://www.youtube.com/watch?v=RHWRxiBe1iU&t=14s",
-      "教學對照 · 0:14"
+      "https://www.youtube.com/watch?v=RqZTUDjQy0A&t=1s",
+      "站姿抬腳尖 · 0:01"
+    ],
+    [
+      "https://www.youtube.com/watch?v=RqZTUDjQy0A&t=21s",
+      "腳部特寫 · 0:21"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/28807025/",
@@ -286,10 +302,10 @@ window.drillSources = {
     ]
   ],
   "hip": [
-    "讓支撐髖更靠近站立腳，縮小開髖角度，軀幹保持朝前。熱身研究未決定開髖角度。",
+    "雙手放在髖旁檢查骨盆，抬膝後再向外轉。只做能維持軀幹朝前的幅度。",
     [
-      "https://www.youtube.com/watch?v=rlXqm9ENOeE&t=3s",
-      "教學對照 · 0:03"
+      "https://www.youtube.com/watch?v=Vbhxw-0YcvU&t=16s",
+      "單腳開髖 · 0:16"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/29300214/",
@@ -308,10 +324,10 @@ window.drillSources = {
     ]
   ],
   "shift": [
-    "影片以牆面輔助。減少骨盆平移幅度，膝蓋跟隨腳尖。側弓步研究只作側向負重參考。",
+    "雙腳保持接地，髖與胸廓一起移動，頭部高度變化小。過中線後換邊，不靠牆。",
     [
-      "https://www.youtube.com/watch?v=z6P1MxvAGAg&t=4s",
-      "教學對照 · 0:04"
+      "https://www.youtube.com/watch?v=PqflwPqtWKM&t=30s",
+      "站姿側移 · 0:30"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/23584319/",
@@ -330,10 +346,10 @@ window.drillSources = {
     ]
   ],
   "drive": [
-    "影片為單腿等長推蹬。保留前後腳接地並減少前傾變化，只對照施力方向。研究來自短跑。",
+    "前腳全掌穩定，後腳跟微抬，以前掌向後下方壓地。看肩膀、髖與後腿的方向，施力時手掌留在牆上。",
     [
-      "https://www.youtube.com/watch?v=8K2A6oHmRdA&t=9s",
-      "教學對照 · 0:09"
+      "https://www.youtube.com/watch?v=4Mugsr07HgU&t=4s",
+      "分腿等長推牆 · 0:04"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/21364480/",
@@ -473,7 +489,7 @@ window.drillSources = {
     ]
   ],
   "plank": [
-    "調整抬髖高度，肘在肩下，髖留在肩與踝連線附近。研究包括側撐變化。",
+    "以前臂撐地，支撐肘在肩下。影片上手扶髖，動畫上手伸直，兩者都要保持肩、髖、踝對齊。",
     [
       "https://www.youtube.com/watch?v=9dNL_mtObGQ&t=17s",
       "教學對照 · 0:17"
@@ -484,10 +500,14 @@ window.drillSources = {
     ]
   ],
   "ankle": [
-    "影片為坐姿，只看踝部。保留單腿站姿，縮小勾腳與下壓角度，避免甩動整條腿。",
+    "第一支看單腳站立與抬膝，跳過繞圈。第二支看腳尖上下活動。課表只做勾腳與下壓，膝蓋保持穩定。",
+    [
+      "https://www.youtube.com/watch?v=-cDrDCO6gco&t=150s",
+      "單腳站姿 · 2:30"
+    ],
     [
       "https://www.youtube.com/watch?v=S1KlfUa1XKo&t=9s",
-      "教學對照 · 0:09"
+      "踝背屈與下壓 · 坐姿"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/28807025/",
@@ -528,10 +548,10 @@ window.drillSources = {
     ]
   ],
   "twist": [
-    "加入骨盆隨胸廓轉動，槓片從髖旁往對側肩上。影片為斜拉，研究為側拋，本課不放手。",
+    "只看槓片從低處斜向上移這段。影片下探較深，本課由髖旁至對側肩，腳掌隨髖轉動，勿固定膝蓋硬扭。",
     [
-      "https://www.youtube.com/watch?v=NwwLEWzpZB0&t=25s",
-      "教學對照 · 0:25"
+      "https://www.youtube.com/watch?v=DXD7IhOkzDA&t=23s",
+      "槓片斜向回升 · 0:23"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/19826303/",
@@ -539,10 +559,14 @@ window.drillSources = {
     ]
   ],
   "shrug": [
-    "降低跳高，延後聳肩到蹬伸末段。影片和研究含負重，本課維持徒手。",
+    "左側紅衣教練示範徒手伸髖。另一支影片僅看蹬伸、聳肩和落地的順序，本課徒手，不加器材。",
     [
-      "https://www.youtube.com/watch?v=vUPFN-AEHbo&t=5s",
-      "教學對照 · 0:05"
+      "https://www.youtube.com/watch?v=nOm8o59SGXk&t=63s",
+      "徒手伸髖分解 · 1:03"
+    ],
+    [
+      "https://www.youtube.com/watch?v=wXaIH1e4T6k&t=52s",
+      "負重版 · 只看起跳順序 · 0:52"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/25932750/",
@@ -561,10 +585,10 @@ window.drillSources = {
     ]
   ],
   "pull": [
-    "延後屈肘，腿髖先伸展，接著肘往外上方帶。影片為懸垂拉，僅對照伸展段，不做接槓。",
+    "先伸髖、膝與踝，腳跟自然離地，再向外上方提肘。槓靠近身體，不翻腕接槓。",
     [
-      "https://www.youtube.com/watch?v=FZaEqAAzH4Y&t=11s",
-      "教學對照 · 0:11"
+      "https://www.youtube.com/watch?v=8ictKVtBoIo&t=7s",
+      "槓鈴懸垂高拉 · 0:07"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/27400372/",
@@ -616,10 +640,10 @@ window.drillSources = {
     ]
   ],
   "soleus": [
-    "調低提踵角度，手扶支架，膝維持彎曲。影片示範反覆提踵，本課依課表等長停留。",
+    "先屈膝，再以兩腳前掌為支點同時提踵。扶牆或扶穩固支架均可。動畫壓縮停留時間，實做依課表維持 30 秒。",
     [
-      "https://www.youtube.com/watch?v=ob_kB5JPk0U&t=31s",
-      "教學對照 · 0:31"
+      "https://www.youtube.com/watch?v=1eG07V55uNU&t=14s",
+      "雙腳屈膝提踵等長 · 0:14"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/40924490/",
@@ -660,10 +684,10 @@ window.drillSources = {
     ]
   ],
   "fastrow": [
-    "沿用穩定俯身與靠腹收槓的路徑。影片用於比對姿勢，課表採輕槓快拉、緩放。",
+    "看懸垂到收肘的槓路。課表用輕槓，俯身角度固定，快拉緩放，略過影片中借助軀幹擺動的變化。",
     [
-      "https://www.youtube.com/watch?v=FEFjR70BPt8&t=95s",
-      "教學對照 · 1:35"
+      "https://www.youtube.com/watch?v=D4eruYL5_Fc&t=14s",
+      "槓鈴俯身划船 · 0:14"
     ],
     [
       "https://pubmed.ncbi.nlm.nih.gov/19197209/",
