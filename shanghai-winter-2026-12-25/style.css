@@ -768,3 +768,18 @@ aside {
 @media(max-width:480px){header strong{font-size:14px}#cloud,#archive{font-size:13px;padding:7px}header>div{gap:5px}}
 @media(max-width:355px){header strong i{display:none}}
 @media print{#cloudInfo,#archive,#cloud{display:none}}
+/* Character selector is shared by all existing movement demonstrations. */
+#openCharacter{font-size:14px;padding:8px 10px;min-height:42px;border-radius:10px;background:#383353;color:#f1e9ff;border-color:#645c8d;white-space:nowrap}
+.character-select{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px;font-weight:700;color:#34465c}
+.character-select select{font-size:14px;min-height:38px;background:#f6f4ff;border-color:#ddd5f4;color:#393358;padding:6px 9px}
+#characterDemo{width:min(680px,calc(100vw - 24px));max-height:94dvh;overflow:auto}
+#characterDemo .top h2{font-size:20px}
+#characterStage{height:clamp(260px,50dvh,470px);background:#101e35;border-radius:14px;overflow:hidden;margin:8px 0;display:grid;place-items:center;color:#ecf2ff}
+#characterStage canvas{display:block;width:100%;height:100%;max-width:100%}
+.character-caption{text-align:center;margin:7px 0 12px;font-size:15px;font-weight:700;color:#403a6b}
+#characterDemo .controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+#characterDemo .controls button{font-size:14px;min-height:44px;padding:5px 4px;white-space:nowrap}
+#characterDemo .controls button.on{color:white;background:#413b70;border-color:#413b70}
+#characterDemo .character-play{width:100%;margin:4px 0;background:#e9e3fb;color:#3a3165}
+@media(max-width:580px){header>div{flex-wrap:wrap;gap:5px}header strong{flex:1 1 100%}header #openCharacter,#archive,#cloud{flex:1;font-size:13px;padding:7px}#characterDemo .controls button{font-size:13px;white-space:normal}}
+@media print{#openCharacter,#characterDemo{display:none!important}}
