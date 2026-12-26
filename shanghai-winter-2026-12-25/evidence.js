@@ -44,6 +44,8 @@
       [wa + "yjnthqslvuuxsjxqgnbe.pdf", "伯明罕 2018 · 室內女子鉛球出手分析"]
     ]
   };
+  const drills = window.drillSources || {};
+  Object.assign(sources, drills);
   window.renderEvidence = (id) => {
     const box = document.getElementById("evidence");
     box.open = false;
@@ -52,7 +54,7 @@
     if (box.hidden) return;
     const [note, ...links] = sources[id];
     const summary = document.createElement("summary");
-    summary.textContent = "比賽片段與研究依據";
+    summary.textContent = drills[id] ? "教學影片與研究依據" : "比賽片段與研究依據";
     const text = document.createElement("p");
     text.textContent = note;
     box.append(summary, text);
@@ -71,7 +73,7 @@
       box.append(a);
     }
     const small = document.createElement("small");
-    small.textContent = "轉播用於比對動作先後。研究來自不同賽事，數值不代表個人目標。";
+    small.textContent = drills[id] ? "動畫為動作示意。影片取樣用於對照姿勢和順序，研究可能採用不同族群與器材。重量與次數依課表。": "轉播用於比對動作先後。研究來自不同賽事，數值不代表個人目標。";
     box.append(small);
   };
 })();
