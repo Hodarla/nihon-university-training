@@ -9,13 +9,14 @@
     <meta name="theme-color" content="#102439" />
     <link rel="icon" href="data:," />
     <title>上海冬訓｜七項全能訓練日誌</title>
-    <link rel="stylesheet" href="style.css?v=archive2" />
+    <link rel="stylesheet" href="style.css?v=gojo3" />
   </head>
   <body>
     <header>
       <div>
         <strong><i>Ⅶ</i> 七項全能 <span>／ 上海冬訓</span></strong>
         <button id="archive">歷史課表</button>
+        <button id="openCharacter" aria-haspopup="dialog">角色動畫</button>
         <button id="cloud">私人紀錄</button>
       </div>
     </header>
@@ -81,6 +82,9 @@
         <button onclick="this.closest('dialog').close()">關閉</button>
       </div>
       <small>3D 動作示意 · 未經教練逐項驗證</small>
+      <label class="character-select">示範角色<select id="demoEra" aria-label="選擇五條悟時期">
+        <option value="student">學生時期 · 墨鏡</option><option value="teacher">成年時期 · 眼罩</option><option selected value="unmasked">成年時期 · 無眼罩</option>
+      </select></label>
       <div class="studio">
         <div id="stage"></div>
         <div id="shoeKey"><span>右腳</span><span>左腳</span></div>
@@ -105,9 +109,23 @@
       <p id="cue"></p>
       <p class="note" id="safe"></p>
     </dialog>
+    <dialog id="characterDemo">
+      <div class="top"><h2>五條悟 · 角色動畫</h2><button onclick="this.closest('dialog').close()">關閉</button></div>
+      <label class="character-select">角色時期<select id="characterEra" aria-label="選擇五條悟時期">
+        <option value="student">學生時期 · 墨鏡</option><option value="teacher">成年時期 · 眼罩</option><option selected value="unmasked">成年時期 · 無眼罩</option>
+      </select></label>
+      <div id="characterStage" role="img" aria-label="可切換的五條悟 3D 角色動畫"></div>
+      <p id="characterCaption" role="status" class="character-caption"></p>
+      <div class="controls character-actions" aria-label="角色動畫">
+        <button data-character-action="gojoIdle" class="on">待機</button><button data-character-action="gojoWalk">走路</button><button data-character-action="gojoJump">跳躍</button><button data-character-action="gojoDomain">無量空處</button>
+      </div>
+      <div class="controls" id="characterAngles"><button class="on" data-angle="0">正面</button><button data-angle="1">側面</button><button data-angle="2">背面</button><button data-angle="3">斜側</button></div>
+      <button id="characterPlay" class="character-play">暫停</button>
+      <p class="note">角色展示不計入訓練紀錄，不改變示範動作、秒數或次數。</p>
+    </dialog>
     <script src="plan.js?v=archive2"></script>
     <script src="moves.js?v=winter3"></script>
     <script src="archive.js?v=archive2"></script>
-    <script src="app.js?v=archive2"></script>
+    <script src="app.js?v=gojo3"></script>
   </body>
 </html>
