@@ -155,7 +155,7 @@
     shift: ["髖部往承重腳移，兩腳保持接地。只看左右轉移，深度依課表。", "https://www.youtube.com/watch?v=eMsMvK517lE&t=1s", "英文搜尋｜左右換重心 · 0:01"],
     side: ["領先腳先跨，另一腳跟進。降低離地幅度，回程不交叉雙腿。", "https://www.youtube.com/watch?v=kt4EY5H9TUg&t=5s", "日文搜尋｜側跨與回程 · 0:05"],
     snap: ["只對照髖向後折的位置。課表快速伸髖後站穩，再控制回到預備位。", "https://www.youtube.com/watch?v=e3bJ56AgCss&t=0s", "英文搜尋｜徒手屈髖 · 0:00"],
-    over: ["只看球從頭上送出及雙臂向前減速。站位依課表，前方保持淨空。", "https://www.youtube.com/watch?v=qaMRJ04aKTk&t=8s", "英文搜尋｜過頭放球 · 0:08"],
+    over: ["雙手由胸前舉球過頭，蹬地伸髖後向前送球。雙手同步放球，再屈膝回穩。這是輔助訓練，影片中的牆面回彈與接球不在課表內。", "https://www.youtube.com/watch?v=F8zJzCcbngs&t=10s", "Bullett Performance｜站姿過頭前拋 · 0:10"],
     chest: ["球從胸前向前推出，減少向上拋的角度。影片有牆面回彈，課表不要求接反彈球。", "https://www.youtube.com/watch?v=V5Stj1U_Cfw&t=0s", "英文搜尋｜胸前推球 · 0:00"],
     sideToss: ["觀察髖先轉、雙手跟著送出。後腳以前掌為支點轉動，方向與器材依課表。", "https://www.youtube.com/watch?v=PVw76wB_RfQ&t=8s", "日文搜尋｜髖轉與送球 · 0:08"],
     box: ["雙腳完整落在箱上，髖膝一起緩衝。站穩後走下，不反跳下箱。", "https://www.youtube.com/watch?v=k7dmYdknbac&t=1s", "英文搜尋｜上箱承重 · 0:01"],
@@ -174,11 +174,11 @@
     cross: ["側移時依序前交叉、打開、後交叉。減少前後繞行，避免兩腳互絆。", "https://www.youtube.com/watch?v=HAcT4wJ8NmY&t=2s", "日文搜尋｜前後交叉 · 0:02"],
     mini: ["軀幹保持較直，手臂配合換腳。只看連續步點，欄高和間距依現場安排。", "https://www.youtube.com/watch?v=Tl-Q-WUUBzQ&t=12s", "英文搜尋｜欄間節奏 · 0:12"],
     three: ["右腳著地後數左、右、左，再由右腿越欄。縮短前伸距離，欄距依課表。", "https://www.youtube.com/watch?v=909t-DpWcSw&t=9s", "英文搜尋｜三步節奏 · 0:09"],
-    hurdle: ["這是分解練習。只對照屈膝外展與回收，完整過欄節奏另看比賽片段。", "https://www.youtube.com/watch?v=y1NNodtgfIs&t=29s", "日文搜尋｜折疊與回收 · 0:29"],
+    hurdle: ["右膝先領，小腿再展開。右腳下壓時左膝仍屈曲外展，接地後再向前接跑。正面片看後腿，側面片看過欄與下踩。", "https://www.youtube.com/watch?v=tqCkXXAG61Q&t=36s", "Outperform｜後腿折疊 · 0:36"],
     approach: ["觀察最後幾步的節奏。減少倒數第二步的下沉幅度，不伸腳找板。", "https://www.youtube.com/watch?v=3XyYjwInaJc&t=2s", "英文搜尋｜近板跑進 · 0:02"],
-    high: ["只看支撐腿承重到蹬伸。擺臂方式可能不同，動畫不含落墊。", "https://www.youtube.com/watch?v=zrsOpILAbkQ&t=7s", "日文搜尋｜單腳起跳 · 0:07"],
-    jav: ["影片用球代槍，只看投擲臂向前加速，不照搬握法。交叉步與收步另由教練指導。", "https://www.youtube.com/watch?v=9LGSuGiB7Us&t=10s", "英文搜尋｜持球投擲分解 · 0:10"],
-    shot: ["看球貼頸、右腿蹬轉再伸臂。動畫採不換腳版本，出手方向依教練設定。", "https://www.youtube.com/watch?v=cq2XzFbiDpk&t=46s", "英文搜尋｜蹬轉與推出 · 0:46"]
+    high: ["左腳承重時髖向前移動，右膝和雙臂接續上擺。教學片使用墊高練習，只看擺膝與擺臂。課表在平地起跳，示範止於騰空。", "https://www.youtube.com/watch?v=uJ0VqHBC_o8&t=23s", "High Jump Help｜雙臂帶動 · 0:23"],
+    jav: ["以右手投擲為例。左腳建立支撐後，髖先轉、胸口跟上，右肘領手送槍。站姿片看投擲臂，比賽片看支撐與收步。", "https://www.youtube.com/watch?v=yQC5nGtNEN8&t=14s", "Athletics New Zealand｜持槍立投 · 0:14"],
+    shot: ["右腿開始蹬轉時球仍貼頸，髖轉後胸口再打開，最後向前上方推球。動畫採原地不換腳，賽事只對照最後用力。", "https://www.youtube.com/watch?v=Lueo0uQYees&t=34s", "throwBIGthrowFAR｜立投蹬轉 · 0:34"]
   };
   const limits = {
   "switchRun": "三段分開看，依課表順序銜接",
@@ -208,23 +208,78 @@
   "soleus": "動畫縮短停留，實做維持 30 秒",
   "sprint": "只看途中跑，不模仿影片強度"
 };
+  const extraClips = {
+    "hurdle": [
+      [
+        "https://www.youtube.com/watch?v=2lgL2ONrMZU&t=9s",
+        "奧勒岡 2022｜女子七項全能正面 · 0:09"
+      ],
+      [
+        "https://www.youtube.com/watch?v=664vtU8LSPU&t=8s",
+        "東京 2025｜女子七項全能側面 · 0:08"
+      ]
+    ],
+    "high": [
+      [
+        "https://www.youtube.com/watch?v=664vtU8LSPU&t=41s",
+        "東京 2025｜Anna Hall 起跳 · 0:41"
+      ]
+    ],
+    "jav": [
+      [
+        "https://www.youtube.com/watch?v=aqGYVqIvuTY&t=25s",
+        "Teach PE｜前腿支撐 · 0:25"
+      ],
+      [
+        "https://www.youtube.com/watch?v=664vtU8LSPU&t=130s",
+        "東京 2025｜Anna Hall 標槍 · 2:10"
+      ],
+      [
+        "https://www.youtube.com/watch?v=2lgL2ONrMZU&t=68s",
+        "奧勒岡 2022｜Nafi Thiam 標槍 · 1:08"
+      ]
+    ],
+    "shot": [
+      [
+        "https://www.youtube.com/watch?v=Lueo0uQYees&t=18s",
+        "分解教學｜貼頸預備 · 0:18"
+      ],
+      [
+        "https://www.youtube.com/watch?v=664vtU8LSPU&t=63s",
+        "東京 2025｜Anna Hall 鉛球 · 1:03"
+      ],
+      [
+        "https://www.youtube.com/watch?v=2lgL2ONrMZU&t=17s",
+        "奧勒岡 2022｜Nafi Thiam 鉛球 · 0:17"
+      ]
+    ],
+    "over": [
+      [
+        "https://www.youtube.com/watch?v=ECpvalRhGTg&t=7s",
+        "高松南整形外科｜頭上持球 · 0:07"
+      ]
+    ]
+  };
   for (const [id, [note, url, label]] of Object.entries(review)) {
     const [, ...links] = sources[id];
-    const video = url.split("&")[0];
-    sources[id] = [note, [url, label], ...links.filter(([href]) => !href || href.split("&")[0] !== video)];
+    const clips = [[url, label], ...(extraClips[id] || [])];
+    const videos = new Set(clips.map(([href]) => href.split("&")[0]));
+    sources[id] = [note, ...clips, ...links.filter(([href]) => !href || !videos.has(href.split("&")[0]))];
   }
   Object.assign(limits, {
     ankle: "坐姿片只看踝部，課表採站姿",
     twist: "只看斜向回程，課表用輕槓片",
     returnRun: "只看跑進，過線後放慢再走回",
     drive: "只看扶牆角度，課表雙腳接地",
-    jav: "持球片只看手臂路徑，握槍另看比賽",
-    hurdle: "分解片只看回收，完整節奏另看比賽",
+    jav: "立投看出手，比賽看左腳支撐與收步",
+    hurdle: "右腿先過，左膝回收後接跑",
+    high: "平地起跳，影片的墊高練習只看擺動",
+    shot: "原地不換腳，只對照最後推球段",
     copen: "用膝附近支撐，勿直接改為腳撐",
     calf: "看頂端支撐，維持秒數依課表",
     hold: "動畫壓縮停留時間，實做依課表",
     three: "只看三步節奏，左右腳可鏡像",
-    over: "只看過頭前送，站位依課表",
+    over: "雙手向前拋，不後拋、不接回彈",
     slowRdl: "影片看槓路，動畫原速約三秒下放",
     swing: "擺幅以能穩定骨盆為限，不穩時請扶穩",
     jog: "只看擺臂與換腳，配速依課表"
@@ -246,7 +301,7 @@
     box.append(summary, text);
     if (review[id]) {
       const caption = document.createElement("small");
-      caption.textContent = "第一支影片只對照上方說明的片段。其餘連結供延伸參考。";
+      caption.textContent = extraClips[id] ? "影片已連到對照片段。點上方分解按鈕可停格查看動作。" : "第一支影片只對照上方說明的片段。其餘連結供延伸參考。";
       box.append(caption);
     }
     for (const [href, label] of links) {
