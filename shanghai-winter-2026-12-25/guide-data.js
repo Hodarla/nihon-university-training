@@ -395,3 +395,62 @@ window.GOJO_GUIDES = {
     ]
   },
 };
+
+Object.assign(window.GOJO_GUIDES, {
+  "squat": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-squat.webp"
+    },
+    "ms": 140,
+    "note": "自重幅度示意；實際槓重、護槓與深度由教練確認。"
+  },
+  "push": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-push.webp"
+    },
+    "ms": 140,
+    "note": "高台伏地推示意；注意軀幹保持穩定。"
+  },
+  "tempo": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-tempo.webp"
+    },
+    "ms": 105,
+    "note": "跑姿與節奏示意，不代表課表實際配速。"
+  },
+  "pogo": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-pogo.webp"
+    },
+    "ms": 140,
+    "note": "低幅雙足回彈示意，落地應輕柔。"
+  },
+  "bulgarian": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-bulgarian.webp"
+    },
+    "ms": 140,
+    "note": "單側示例；兩側依課表交替。"
+  },
+  "three": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-three.webp"
+    },
+    "ms": 140,
+    "note": "低欄節奏示意；實際三步節拍與欄距以教練指導為準。"
+  },
+  "slowRdl": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-slowRdl.webp"
+    },
+    "ms": 260,
+    "note": "約 3 秒下放的示意；實際節奏與負重由教練確認。"
+  },
+  "suitcase": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-suitcase.webp"
+    },
+    "ms": 230,
+    "note": "單側靜態持重示意；動畫縮短維持時間，兩側交替。"
+  }
+});
