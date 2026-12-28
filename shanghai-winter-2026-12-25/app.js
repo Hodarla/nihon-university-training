@@ -764,6 +764,7 @@ $("demo").onclose = () => {
   window.onresize=null;
 };
 function showMove(id) {
+  if(moves[id]&&window.TrainingCompanion?.showMove)return window.TrainingCompanion.showMove(id,moves[id],()=>openMotion(id));
   return openMotion(id);
 }
 async function openMotion(id) {
@@ -777,7 +778,7 @@ async function openMotion(id) {
     for(const b of all("#eraTabs button"))b.setAttribute("aria-pressed",String(b.dataset.era===selectedEra));
     const flat=$("flatGuide");
     flat.hidden=!window.GOJO_GUIDES?.[id]?.variants?.[selectedEra];
-    flat.onclick=()=>{$("demo").close();window.TrainingCompanion.showMove(id,moves[id],()=>showMove(id))};
+    flat.onclick=()=>{$("demo").close();window.TrainingCompanion.showMove(id,moves[id],()=>openMotion(id))};
   };
   let ready=false,film,version=0,lastFrame=-1;
   const changeEra=e=>{setEra(e);syncEra();loadFilm()};

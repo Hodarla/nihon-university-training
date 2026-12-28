@@ -23,7 +23,7 @@
     return actual?{id,actual,entry,url:entry.variants[actual]}:null;
   }
   function variantText(r){
-    if(!r)return "逐格動漫尚未完成・技術步驟可先查看";
+    if(!r){const available=Object.keys(data[currentId]?.variants||{}).map(k=>eraNames[k]).filter(Boolean);return available.length?"所選時期尚未完成逐格版；可切換："+available.join("、"):"逐格動漫尚未完成・技術步驟可先查看";}
     return eraNames[r.actual]+(era!==r.actual?"（所選時期尚未補齊）":"")+(r.entry.note?"｜"+r.entry.note:"");
   }
   class GuidePlayer {
@@ -112,7 +112,7 @@
   function updateDialog(reset=false){
     const source=resolve(currentId);
     $g("guideEra").value=era;$g("animeMoveLabel").textContent=variantText(source);
-    $g("guideEmpty").querySelector("strong").textContent="此動作的逐格動漫正在製作";
+    $g("guideEmpty").querySelector("strong").textContent=Object.keys(data[currentId]?.variants||{}).length?"此時期的逐格動漫尚未完成，請切換上方角色":"此動作的逐格動漫正在製作";
     $g("guideEmpty").hidden=Boolean(source);
     $g("animeMoveCanvas").hidden=!source;
     demo.set(source,reset);
@@ -125,12 +125,11 @@
     $g("animeMoveCue").textContent=info[1];$g("animeMoveSafe").textContent=info[2];
     $g("animeMoveDemo").showModal();$g("animeMoveDemo").scrollTop=0;
     buildPhases();updateDialog(true);
-    $g("animeMoveLegacy").hidden=false;
+    $g("animeMoveLegacy").hidden=!legacyCallback;
   }
   $g("guideEra").onchange=e=>{
     const next=e.target.value;
     window.TrainingCompanion.setEra(next);
-    if(!resolve(currentId)){$g("animeMoveDemo").close();legacyCallback?.();}
   };
   $g("guideBack").onclick=()=>{demo.pause(true);demo.seek(Math.max(0,demo.frame-1));};
   $g("guideForward").onclick=()=>{demo.pause(true);demo.seek(Math.min(15,demo.frame+1));};
@@ -151,30 +150,29 @@
     }
     return [];
   }
-  let previewKey="",previewPaused=reduced,previewReady=false,previewTime=0,previous=0,clip;
+  let previewKey="",previewPaused=reduced,previewReady=false;
   function drawPreview(now){
-    if(!chosen||!clip||specialFx||document.querySelector("dialog[open]")){previous=0;return}
-    if(previewReady&&(previewPaused||now-previous<30))return;
-    if(previous&&!previewPaused)previewTime=(previewTime+Math.min(100,now-previous)/1000/lessons[chosen][1])%1;
-    previous=now;
-    Cel.paint(main.canvas,clip,previewTime);
-    if(!previewReady){
-      previewReady=true;
-      main.canvas.setAttribute("aria-label",eraNames[era]+" · "+moves[chosen][0]);applyVisual();
-    }
+    if(!chosen||!main.src||specialFx||document.querySelector("dialog[open]")){main.last=0;return;}
+    if(!main.ready){if(main.failed)$g("coachVisualText").textContent="動畫讀取失敗，請開啟分解教學";return;}
+    if(!previewReady){previewReady=true;applyVisual();}
+    if(main.paused!==previewPaused)main.pause(previewPaused);
+    main.tick(now);
   }
   function setMain(){
     $g("coachTitle").textContent=chosen?moves[chosen][0]:(lastDay?.level==="休息"?"今日恢復":"當日基礎課表已完成");
     $g("coachCue").textContent=chosen?moves[chosen][1]:"需要複習時，可從示範清單選擇動作。";
-    $g("coachVariant").textContent=chosen?eraNames[era]+" · 2D 動作示意":"";
+    $g("coachVariant").textContent=chosen?eraNames[era]+(resolve(chosen)?" · 逐格動漫動作示範":" · 此時期逐格版尚未完成"):"";
     $g("coachOpen").disabled=!chosen;
     $g("coachChoices").replaceChildren();
     if(nextIds.length>1) for(const id of nextIds){
       const b=document.createElement("button");b.type="button";b.textContent=moves[id][0];b.setAttribute("aria-pressed",String(id===chosen));
       b.onclick=()=>{chosen=id;setMain();};$g("coachChoices").append(b);
     }
-    if(previewKey!==chosen+era){const key=previewKey=chosen+era;previewReady=false;previewTime=0;clip=null;
-      if(chosen)Cel.load(chosen,era).then(c=>{if(key===previewKey)clip=c}).catch(()=>{if(key===previewKey)previewKey=""});}
+    if(previewKey!==chosen+":"+era){
+      previewKey=chosen+":"+era;previewReady=false;
+      main.set(chosen?resolve(chosen):null,true);
+      main.pause(previewPaused);
+    }
     applyVisual();
   }
   function applyVisual(){
@@ -182,7 +180,7 @@
     $g("companionCanvas").hidden=!specialFx;
     $g("coachCanvas").hidden=specialFx||!has;
     $g("coachVisualText").hidden=specialFx||has;
-    $g("coachVisualText").textContent=chosen?"點開 2D 示範":"選擇動作\n開始複習";
+    $g("coachVisualText").textContent=chosen?(resolve(chosen)?"讀取逐格示範中…":"請開啟教學並切換已完成的角色"):"選擇動作\n開始複習";
   }
   function syncNext(day,base){
     lastDay=day;
@@ -192,7 +190,7 @@
     for(const b of document.querySelectorAll("[data-move]")){
       const ready=!!lessons[b.dataset.move];
       b.dataset.guideReady=String(ready);
-      b.title=ready?"查看三種造型的 2D 動作示範":"查看教學重點";
+      b.title=ready?"查看逐格動漫與動作分解":"查看教學重點";
     }
   }
   function openNext(){
@@ -215,8 +213,8 @@
   }
   function renderList(){
     const groups=allMovements(),ids=groups.flatMap(g=>g.ids);
-    const count=ids.filter(id=>lessons[id]&&checkpoints[id]).length;
-    $g("guideCoverage").textContent="2D 示範 "+count+"／"+ids.length+" 項 · 三款造型｜本造型另有 "+ids.filter(id=>resolve(id)).length+" 項逐格版";
+    const count=ids.filter(id=>Object.keys(data[id]?.variants||{}).length>0).length;
+    $g("guideCoverage").textContent="逐格動漫 "+count+"／"+ids.length+" 項｜"+eraNames[era]+" "+ids.filter(id=>resolve(id)).length+" 項";
     $g("guideListBody").replaceChildren();
     const extra=Object.keys(moves).filter(id=>!ids.includes(id)&&lessons[id]&&checkpoints[id]);
     if(extra.length)groups.push({day:null,ids:extra});
@@ -227,7 +225,7 @@
         const r=resolve(id);
         if(lessons[id])row.classList.add("ready");
         const b=document.createElement("button");b.type="button";b.dataset.exercise=id;b.textContent=moves[id][0];b.onclick=()=>{$g("guideList").close();showMove(id);};
-        const label=document.createElement("span");label.textContent=r?"另有對照版":"連續動畫";
+        const label=document.createElement("span");label.textContent=r?"逐格動漫已完成":Object.keys(data[id]?.variants||{}).length?"可切換其他時期":"逐格動漫待完成";
         row.append(b,label);$g("guideListBody").append(row);
       }
     }

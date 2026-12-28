@@ -402,7 +402,7 @@ Object.assign(window.GOJO_GUIDES, {
       "unmasked": "gojo-guides/unmasked-squat.webp"
     },
     "ms": 140,
-    "note": "自重幅度示意；實際槓重、護槓與深度由教練確認。"
+    "note": "動作幅度示意；實際槓重、護槓與深度由教練確認。"
   },
   "push": {
     "variants": {
@@ -631,5 +631,112 @@ Object.assign(window.GOJO_GUIDES, {
     },
     "ms": 145,
     "note": "腳跟留地，前腳掌抬起的分解示意。"
+  }
+});
+Object.assign(window.GOJO_GUIDES, {
+  "returnRun": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-returnRun.webp"
+    },
+    "ms": 140,
+    "note": "單趟跑進與過線放慢示意；不代表實際配速，去回依課表安排。"
+  },
+  "lunge": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-lunge.webp"
+    },
+    "ms": 140,
+    "note": "徒手側弓步單側示意；另一側依課表交換。"
+  },
+  "cmj": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-cmj.webp"
+    },
+    "ms": 140,
+    "note": "低幅反向跳示意，實際高度不按圖比例。"
+  },
+  "front": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-front.webp"
+    },
+    "ms": 140,
+    "note": "前架槓鈴下蹲示意；負重與深度由教練確認。"
+  },
+  "calf": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-calf.webp"
+    },
+    "ms": 220,
+    "note": "扶支點提踵等長示意，實際維持時間依課表。"
+  },
+  "soleus": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-soleus.webp"
+    },
+    "ms": 220,
+    "note": "屈膝提踵等長示意，動畫縮短維持時間。"
+  },
+  "hold": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-hold.webp"
+    },
+    "ms": 220,
+    "note": "分腿蹲等長示意，膝不撞地，依課表換側。"
+  },
+  "split": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-split.webp"
+    },
+    "ms": 140,
+    "note": "徒手單側分腿蹲，兩側交換。"
+  },
+  "barSplit": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-barSplit.webp"
+    },
+    "ms": 140,
+    "note": "分腿蹲示意，實際負重、安全架與下降深度由教練確認。"
+  },
+  "sprint": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-sprint.webp"
+    },
+    "ms": 90,
+    "note": "短跑姿態示意，非實際配速。"
+  },
+  "accel": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-accel.webp"
+    },
+    "ms": 90,
+    "note": "漸進加速姿態示意，非實際速度。"
+  },
+  "cross": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-cross.webp"
+    },
+    "ms": 140,
+    "note": "側向交叉步分解，先慢速掌握前後交叉。"
+  },
+  "step": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-step.webp"
+    },
+    "ms": 140,
+    "note": "低箱登階與提膝示意，雙側交換，支撐腳全掌踩穩。"
+  },
+  "quick": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-quick.webp"
+    },
+    "ms": 90,
+    "note": "小幅快速換腳示意，播放不代表實際步頻。"
+  },
+  "hurdle": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-hurdle.webp"
+    },
+    "ms": 140,
+    "note": "單次過欄片段示意；欄高、步點及技術由教練確認。"
   }
 });
