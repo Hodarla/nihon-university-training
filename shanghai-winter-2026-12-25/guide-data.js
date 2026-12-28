@@ -568,3 +568,68 @@ Object.assign(window.GOJO_GUIDES, {
     "note": "寬站側弓步示意；跨出步點與負重由教練確認。"
   }
 });
+Object.assign(window.GOJO_GUIDES, {
+  "raise": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-raise.webp"
+    },
+    "ms": 145,
+    "note": "同步提踵示意，負重依教練指導。"
+  },
+  "box": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-box.webp"
+    },
+    "ms": 145,
+    "note": "單次跳上低箱示意；站穩後走下，不跟動畫跳回地面。"
+  },
+  "two": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-two.webp"
+    },
+    "ms": 120,
+    "note": "低欄跳躍節奏示意；實際兩步落點與欄距以教練指導為準。"
+  },
+  "dead": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-dead.webp"
+    },
+    "ms": 145,
+    "note": "硬舉起槓與回放示意；圖中槓片不代表實際負重。"
+  },
+  "floor": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-floor.webp"
+    },
+    "ms": 145,
+    "note": "地板推舉示意；安全架與保護者必須到位。"
+  },
+  "copen": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-copen.webp"
+    },
+    "ms": 145,
+    "note": "短槓桿側撐示意，實際時間依課表。"
+  },
+  "over": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-over.webp"
+    },
+    "ms": 145,
+    "note": "藥球前拋片段；出手區淨空，重置不是接球。"
+  },
+  "mini": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-mini.webp"
+    },
+    "ms": 120,
+    "note": "低欄提腳節奏示意；圖示欄距與落點不按實際比例。"
+  },
+  "toe": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-toe.webp"
+    },
+    "ms": 145,
+    "note": "腳跟留地，前腳掌抬起的分解示意。"
+  }
+});
