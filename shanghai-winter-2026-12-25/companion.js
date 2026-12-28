@@ -150,13 +150,16 @@
   }
   // Derive milestones only from the required checkboxes, without modifying
   // records. Initial loads, date changes and imported records are silent.
-  function completedMilestones(day,base){
+  function completedMilestones(day,base,list){
     const groups=new Map();
     const add=(id,kind,title,el)=>{
       if(!groups.has(id))groups.set(id,{id,kind,title,seed:day.date+id,checks:[]});
       groups.get(id).checks.push(el.checked);
     };
-    for(const el of base){
+    // A completed optional run set is a valid milestone, but it never
+    // becomes a requirement for completing the day's base programme.
+    const extras=list.filter(el=>!base.includes(el)&&/^rd\d+$/.test(el.dataset.k||""));
+    for(const el of [...base,...extras]){
       const k=el.dataset.k||"";
       if(/^rd\d+$/.test(k)&&day.run?.reps){
         const n=Math.floor(+k.slice(2)/day.run.reps)+1;
@@ -174,9 +177,9 @@
     if(base.length&&base.every(el=>el.checked))complete.push({id:"day",kind:"day",title:"今日基礎課表完成！",seed:day.date+"day"});
     return complete;
   }
-  function syncEncouragement(day,base,checkedNow){
+  function syncEncouragement(day,base,list,checkedNow){
     if(encouragementDate!==day.date){closeEncouragement();encouragementDate=day.date;}
-    const completed=completedMilestones(day,base);
+    const completed=completedMilestones(day,base,list);
     let seen=seenMilestones.get(day.date);
     if(!seen){seen=new Set(completed.map(m=>m.id));seenMilestones.set(day.date,seen);return;}
     const fresh=completed.filter(m=>!seen.has(m.id));
@@ -249,7 +252,7 @@
     return new Set([...g].filter(([,v])=>v.length&&v.every(Boolean)).map(([k])=>k));
   }
   function sync(day,base,list,checkedNow=false) {
-    syncEncouragement(day,base,checkedNow);
+    syncEncouragement(day,base,list,checkedNow);
     const complete=base.length>0&&base.every(e=>e.checked), groups=groupState(day,list);
     const next=base.find(e=>!e.checked)?.dataset.k||"";
     baseAction=/^rd\d+$/.test(next)?"run":"idle";
