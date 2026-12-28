@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#102439" />
     <link rel="icon" href="data:," />
     <title>上海冬訓｜七項全能訓練日誌</title>
-    <link rel="stylesheet" href="style.css?v=eventFive5" />
+    <link rel="stylesheet" href="style.css?v=encourage1" />
   </head>
   <body>
     <header>
@@ -61,6 +61,8 @@
               <button id="coachOpen" type="button" class="coach-open">動作示範・分解教學</button>
               <button id="guideListOpen" type="button">示範清單</button>
               <button id="companionAuto" type="button" aria-pressed="true">術式獎勵：開</button>
+              <button id="encourageToggle" type="button" aria-pressed="true">勉勵訊息：開</button>
+              <button id="encouragePreview" type="button">試看勉勵</button>
               <button id="companionPause" type="button">暫停</button>
             </div>
           </div>
@@ -79,6 +81,16 @@
         ><button id="toggle">開始</button>
       </div>
     </footer>
+    <div id="encouragePopup" class="encourage-popup" hidden>
+      <div class="encourage-visual"><canvas id="encourageCanvas" width="312" height="312" role="img" aria-label="五條悟鼓勵動畫"></canvas></div>
+      <div class="encourage-content" role="status" aria-live="polite" aria-atomic="true">
+        <div id="encourageEra" class="encourage-era"></div>
+        <strong id="encourageTitle" class="encourage-title"></strong>
+        <p id="encourageMessage" class="encourage-message"></p>
+        <span id="encourageSpell" class="encourage-spell"></span>
+      </div>
+      <button id="encourageClose" type="button" aria-label="關閉勉勵訊息">×</button>
+    </div>
     <dialog id="timer">
       <div class="top">
         <h2>休息倒數</h2>
@@ -189,10 +201,9 @@
     <script src="guide-data.js?v=eventFive5"></script>
     <script src="cels.js?v=eventFive5"></script>
     <script src="guide.js?v=eventFive5"></script>
-    <script src="companion.js?v=eventFive5"></script>
+    <script src="companion.js?v=encourage1"></script>
     <script src="references61.js?v=eventFive5"></script>
     <script src="evidence.js?v=eventFive5"></script>
     <script src="app.js?v=rest1228"></script>
   </body>
 </html>
-

@@ -5,7 +5,7 @@
   const eras = {student:"學生時期・墨鏡",teacher:"成年時期・眼罩",unmasked:"成年時期・無眼罩"};
   const actions = {idle:"待機",run:"自然跑步",squat:"徒手深蹲",blue:"術式順轉「蒼」",red:"術式反轉「赫」",purple:"虛式「茈」",domain:"領域展開「無量空處」"};
   const frameMs = {idle:110,run:60,squat:110,purple:100,domain:115};
-  const erasKey = "winter-character-era-v1", autoKey = "winter-companion-auto-v1";
+  const erasKey = "winter-character-era-v1", autoKey = "winter-companion-auto-v1", encourageKey="winter-encouragement-v1";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const read = (key, fallback) => {try {return localStorage.getItem(key) ?? fallback;} catch {return fallback;}};
   const write = (key,value) => {try {localStorage.setItem(key,value);} catch {}};
@@ -94,8 +94,98 @@
     }
   }
   const main=new Player(by("companionCanvas")), preview=new Player(by("characterCanvas"));
+  const encouragementPlayer=new Player(by("encourageCanvas"));
   const mini=by("companionMiniCanvas").getContext("2d");
   let miniVisible=false,previewAction="idle";
+  let encouragementEnabled=read(encourageKey,"1")!=="0", encouragementTimer=0, activeEncouragement=null, encouragementDate=null;
+  const seenMilestones=new Map();
+  // Original training encouragement, not dialogue from the series.
+  const encouragementLines={
+    student:{
+      run:["漂亮啊，沛萱！先把呼吸穩下來，下一組等恢復好再決定。","不錯嘛！跑得有節奏才是真的厲害。先休息，別急著衝。"],
+      drills:["這個節奏有進步的空間，也有值得肯定的地方。下一次把每一步做得更穩！","幹得漂亮！把剛才的動作感覺記住，技術比急著加速更重要。"],
+      strength:["一輪搞定！先休息一下，下一輪一樣講究動作品質。","很可以啊，沛萱！穩穩做完，比硬撐多幾次更帥。"],
+      day:["今天收工！每一點努力都算數。好好恢復，明天再變強。","辛苦啦，沛萱！今天的課表完成了。記下感受，安心休息吧。"]
+    },
+    teacher:{
+      run:["做得好，沛萱。先恢復呼吸與體力，再依教練的判斷決定下一步。","一組完成。能穩定控制節奏，才是長期進步的基礎。好好休息。"],
+      drills:["技術課完成。回想剛才最穩定的一個動作，下次把它保留下來。","做得很好。真正的進步是讓正確的動作變得自然，不急著追速度。"],
+      strength:["一輪完成。把每一次控制都當成累積，給身體足夠的恢復。","很好，沛萱。穩定完成比力竭更重要；下一輪依今天的狀態調整。"],
+      day:["辛苦了，沛萱。今天的努力已經累積下來，收操、補充水分，然後好好休息。","課表完成。今天不是終點，而是下一次進步的起點。也別忘了照顧自己。"]
+    },
+    unmasked:{
+      run:["沛萱，做得漂亮。掌控自己的節奏，才有下一次突破的底氣。先充分恢復。","這一組完成了。別急著證明自己；把力量留給下一個高品質動作。"],
+      drills:["每一次穩定的起跳與落地，都是進步。把這份專注留到下一次。","做得好，沛萱。讓技術成為你的武器，速度自然會跟上。"],
+      strength:["又前進了一步。力量不只是數字，更是控制與穩定。先休息，再出發。","這一輪完成了。真正的強大，是知道何時發力，也知道何時收手。"],
+      day:["沛萱，今天辛苦了。一步一步累積的力量，終有一天會在賽場上展現。現在，安心恢復。","今日訓練完成。你不需要每一天都突破紀錄，只需要把每一天的努力變成自己的力量。"]
+    }
+  };
+  function syncEncouragementSetting(){
+    by("encourageToggle").textContent="勉勵訊息："+(encouragementEnabled?"開":"關");
+    by("encourageToggle").setAttribute("aria-pressed",String(encouragementEnabled));
+  }
+  function closeEncouragement(){
+    clearTimeout(encouragementTimer);
+    activeEncouragement=null;by("encouragePopup").hidden=true;
+  }
+  function scheduleEncouragementClose(){
+    clearTimeout(encouragementTimer);
+    if(activeEncouragement)encouragementTimer=setTimeout(closeEncouragement,10000);
+  }
+  function renderEncouragement(){
+    if(!activeEncouragement)return;
+    const m=activeEncouragement,choices=encouragementLines[era][m.kind];
+    let hash=0;for(const ch of m.seed)hash=(hash*31+ch.charCodeAt(0))>>>0;
+    const action=m.kind==="day"?"domain":m.kind==="drills"?"blue":"purple";
+    by("encouragePopup").dataset.kind=m.kind;
+    by("encourageEra").textContent="五條悟 · "+eras[era];
+    by("encourageTitle").textContent=m.title;
+    by("encourageMessage").textContent=choices[hash%choices.length];
+    by("encourageSpell").textContent=actions[action];
+    encouragementPlayer.set(era,action,true);encouragementPlayer.pause(paused||reduced);
+  }
+  function showEncouragement(m){
+    activeEncouragement=m;by("encouragePopup").hidden=false;
+    renderEncouragement();scheduleEncouragementClose();
+  }
+  // Derive milestones only from the required checkboxes, without modifying
+  // records. Initial loads, date changes and imported records are silent.
+  function completedMilestones(day,base){
+    const groups=new Map();
+    const add=(id,kind,title,el)=>{
+      if(!groups.has(id))groups.set(id,{id,kind,title,seed:day.date+id,checks:[]});
+      groups.get(id).checks.push(el.checked);
+    };
+    for(const el of base){
+      const k=el.dataset.k||"";
+      if(/^rd\d+$/.test(k)&&day.run?.reps){
+        const n=Math.floor(+k.slice(2)/day.run.reps)+1;
+        add("run-"+n,"run",day.run.dist+" m · 第 "+n+" 組完成",el);
+      }else if(/^dd\d+$/.test(k)){
+        add("drills","drills","跑跳技術區段完成",el);
+      }else if(/^s\d+-\d+$/.test(k)){
+        const n=+k.split("-")[1]+1;
+        const label=day.rounds?"重量訓練": "全身補強";
+        const unit=day.rounds||day.strNote?.includes("輪")?"輪":"組";
+        add("strength-"+n,"strength",label+" · 第 "+n+" "+unit+"完成",el);
+      }
+    }
+    const complete=[...groups.values()].filter(m=>m.checks.length&&m.checks.every(Boolean));
+    if(base.length&&base.every(el=>el.checked))complete.push({id:"day",kind:"day",title:"今日基礎課表完成！",seed:day.date+"day"});
+    return complete;
+  }
+  function syncEncouragement(day,base,checkedNow){
+    if(encouragementDate!==day.date){closeEncouragement();encouragementDate=day.date;}
+    const completed=completedMilestones(day,base);
+    let seen=seenMilestones.get(day.date);
+    if(!seen){seen=new Set(completed.map(m=>m.id));seenMilestones.set(day.date,seen);return;}
+    const fresh=completed.filter(m=>!seen.has(m.id));
+    completed.forEach(m=>seen.add(m.id));
+    if(checkedNow&&encouragementEnabled&&fresh.length){
+      // The full session wins over the final set, so one check never spams.
+      showEncouragement(fresh.find(m=>m.kind==="day")||fresh[fresh.length-1]);
+    }
+  }
   function status() {
     if(!auto)return {action:"idle",label:"待機・自動切換已關閉"};
     if(reward)return reward;
@@ -120,6 +210,7 @@
     era=e;write(erasKey,e);refresh(changed);
     if(by("characterDemo").open) {preview.set(era,previewAction,changed);previewSync();}
     window.TrainingGuide?.setEra(era);
+    if(activeEncouragement)renderEncouragement();
     if(changed){document.dispatchEvent(new CustomEvent("companion-era",{detail:e}));}
     // Warm only the selected era after initial visual is available.
     for(const a of ["idle","run","purple","domain","squat"])loadAtlas(era,a).catch(()=>{});
@@ -158,6 +249,7 @@
     return new Set([...g].filter(([,v])=>v.length&&v.every(Boolean)).map(([k])=>k));
   }
   function sync(day,base,list,checkedNow=false) {
+    syncEncouragement(day,base,checkedNow);
     const complete=base.length>0&&base.every(e=>e.checked), groups=groupState(day,list);
     const next=base.find(e=>!e.checked)?.dataset.k||"";
     baseAction=/^rd\d+$/.test(next)?"run":"idle";
@@ -185,7 +277,17 @@
     if(!auto){clearTimeout(rewardTimer);reward=null;}
     refresh(true);
   };
-  by("companionPause").onclick=()=>{paused=!paused;refresh();};
+  by("companionPause").onclick=()=>{paused=!paused;refresh();encouragementPlayer.pause(paused||reduced);};
+  by("encourageToggle").onclick=()=>{
+    encouragementEnabled=!encouragementEnabled;write(encourageKey,encouragementEnabled?"1":"0");
+    syncEncouragementSetting();if(!encouragementEnabled)closeEncouragement();
+  };
+  by("encouragePreview").onclick=()=>showEncouragement({kind:"run",title:"勉勵訊息預覽",seed:"preview"});
+  by("encourageClose").onclick=closeEncouragement;
+  by("encouragePopup").onpointerenter=()=>clearTimeout(encouragementTimer);
+  by("encouragePopup").onpointerleave=scheduleEncouragementClose;
+  by("encouragePopup").onfocusin=()=>clearTimeout(encouragementTimer);
+  by("encouragePopup").onfocusout=scheduleEncouragementClose;
   by("openCharacter").onclick=open;
   by("companionPreview").onclick=()=>{window.TrainingGuide?.openNext();};
   by("companionMini").onclick=()=>{window.TrainingGuide?.openNext();};
@@ -205,10 +307,11 @@
   if("IntersectionObserver" in window) {
     new IntersectionObserver(([entry])=>dock(!entry.isIntersecting),{threshold:0.06}).observe(by("trainingCompanion"));
   }
-  document.addEventListener("visibilitychange",()=>{main.last=preview.last=0;});
+  document.addEventListener("visibilitychange",()=>{main.last=preview.last=encouragementPlayer.last=0;});
   const frame=now=>{
     if(!document.hidden){
       main.update(now);
+      if(activeEncouragement)encouragementPlayer.update(now);
       if(by("characterDemo").open)preview.update(now);
       if(miniVisible&&mini){
         const src=(auto&&(rest||reward))?main.canvas:window.TrainingGuide?.miniSource();
@@ -220,5 +323,5 @@
     requestAnimationFrame(frame);
   };
   window.TrainingCompanion={setEra,sync,setRest,showMove};
-  refresh(true);setEra(era);requestAnimationFrame(frame);
+  syncEncouragementSetting();refresh(true);setEra(era);requestAnimationFrame(frame);
 })();
