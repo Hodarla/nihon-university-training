@@ -29,8 +29,27 @@ function save() {
     $("warning").hidden = false;
   }
 }
+// Keep actual records from the pre-swap plan on their original date.
+function recordField(k, day = current) {
+  return day.strengthRevision && /^(?:(?:s|kg|sr|speed)\d+-\d+|revision\d+)$/.test(k)
+    ? day.strengthRevision + "_" + k
+    : k;
+}
 function rec(k) {
-  return store?.[current.date]?.[k] ?? "";
+  return store?.[current.date]?.[recordField(k)] ?? "";
+}
+function oldStrengthHistory(day) {
+  if (!day.priorStrength) return "";
+  const log = store?.[day.date] || {};
+  const entries = day.priorStrength.flatMap((name,i) => {
+    const oldTitle = log["revision"+i] === "winter3" ? name : (previousPairs[day.date]?.[i] || name);
+    return [0,1,2].map(j => {
+      const done=log["s"+i+"-"+j], load=log["kg"+i+"-"+j], rpe=log["sr"+i+"-"+j], speed=log["speed"+i+"-"+j];
+      if (!done && [load,rpe,speed].every(v=>v==null||v==="")) return "";
+      return "<p><strong>"+esc(oldTitle)+" · 第 "+(j+1)+" 輪／組</strong><br>"+esc([done?"已勾選":"未勾選","重量／完成量 "+(load??"—"),"RPE "+(rpe??"—"),speed?"速度／品質 "+speed:""].filter(Boolean).join(" · "))+"</p>";
+    }).filter(Boolean);
+  });
+  return entries.length ? '<details class="note"><summary>對調前的原始肌力紀錄（保留，不計新版進度）</summary>'+entries.join("")+"</details>" : "";
 }
 function input(k, ph, type = "text") {
   return (
@@ -110,7 +129,9 @@ function render() {
     (d.level === "休息"
       ? "今日不補課、不追加高強度。"
       : d.capacityDay
-        ? "下午15:00｜熱身 → 200m 容量間歇 → 恢復與輕重量熱身 → 重量兩循環 → 收操"
+        ? (d.rounds
+            ? "下午15:00｜熱身 → 200m 容量間歇 → 恢復與輕重量熱身 → 重量兩循環 → 收操"
+            : "下午15:00｜熱身 → 200m 容量間歇 → 恢復 → 全身素質兩循環 → 收操")
         : "下午15:00｜熱身20分鐘 → 主課 → 收操10–15分鐘") +
     "</p><p><strong>今日重點：</strong>" +
     esc(d.goal || "") +
@@ -210,6 +231,7 @@ function render() {
         '<section class="panel"><h2>重量／全身素質</h2><p class="note">' +
         esc(d.strNote) +
         "</p>" +
+        oldStrengthHistory(d) +
         d.strength
           .map(
             (x, i) =>
@@ -271,13 +293,13 @@ function render() {
         if (station && d.rounds) {
           const i = station[1],
             log = store[d.date];
-          log["revision" + i] ??= [0, 1, 2].some((j) =>
-            ["s", "kg", "sr"].some((k) => log[k + i + "-" + j]),
+          log[recordField("revision" + i,d)] ??= [0, 1, 2].some((j) =>
+            ["s", "kg", "sr"].some((k) => log[recordField(k + i + "-" + j,d)]),
           )
             ? "legacy"
             : "winter3";
         }
-        store[d.date][el.dataset.k] =
+        store[d.date][recordField(el.dataset.k,d)] =
           el.type === "checkbox" ? el.checked : el.value;
         save();
         refreshDates();
@@ -402,11 +424,11 @@ function enhance(d) {
         "<strong>每輪 7 站，共 " +
         d.rounds +
         ' 輪</strong><p>每輪依序做第 1 至 7 站，次數為上限，明顯減速或姿勢變形就停。點下方輪次可跳到未完成的站。保留配對休息，動作品質下降就減量，不補做。</p><div id="rounds"></div>';
-      if (d.capacityDay)
+      if (d.capacityDay || d.strengthProfile === "A")
         guide.insertAdjacentHTML(
           "beforeend",
           "<details><summary>主站選重與速度控制</summary><p>僅供有可靠 1RM 紀錄、技術熟練且經教練確認時參考。" +
-            (d.day === "一" && d.date === "2026-12-28"
+            (d.strengthProfile === "A" || (d.day === "一" && d.date === "2026-12-28")
               ? "背蹲約 75–82.5%"
               : "前蹲約 70–80%") +
             "，地板推舉約 70–80%。先用輕重量熱身，以當日 RPE 與動作品質為先。若有測速器，教練可試用組內相對最快一次下降 10–15% 作為停組提醒。無儀器時記錄體感與姿勢，不估算百分比。</p></details>",
@@ -512,7 +534,7 @@ function enhance(d) {
           "｜" +
           d.strength[i][2];
       const ids = strengthMoves(title);
-      if (d.capacityDay && ids[0] === "rdl") ids.push("slowRdl");
+      if ((d.capacityDay || d.strengthProfile === "A") && ids[0] === "rdl") ids.push("slowRdl");
       clips(el.querySelector("p"), ids);
       if (d.day === "三" && (i === 3 || i === 5)) {
         const alt = document.createElement("div");
