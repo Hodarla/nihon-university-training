@@ -146,9 +146,10 @@ function render() {
         "｜" +
         esc(r.note) +
         "</p>";
+      const groupRest = r.groupRestMinutes ?? 5;
       if (d.capacityDay) {
         h +=
-          '<div class="clips"><button data-rest="90">趟間 90 秒</button><button data-rest="300">組間 5 分鐘</button></div>';
+          `<div class="clips"><button data-rest="90">趟間 90 秒</button><button data-rest="${groupRest * 60}">組間 ${groupRest} 分鐘</button></div>`;
         h += referenceRuns(d);
       }
       for (let g = 0; g < r.sets; g++) {
@@ -178,7 +179,7 @@ function render() {
         }
         if (r.sets > 1) {
           h += "</div>";
-          if (g < r.sets - 1) h += '<p class="note">組間休息5分鐘</p>';
+          if (g < r.sets - 1) h += `<p class="note">組間休息 ${groupRest} 分鐘</p>`;
         }
       }
       h += "</section>";
