@@ -454,3 +454,117 @@ Object.assign(window.GOJO_GUIDES, {
     "note": "單側靜態持重示意；動畫縮短維持時間，兩側交替。"
   }
 });
+Object.assign(window.GOJO_GUIDES, {
+  "single": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-single.webp"
+    },
+    "ms": 140,
+    "note": "單腳髖折疊；左右交換，骨盆保持穩定。"
+  },
+  "rdl": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-rdl.webp"
+    },
+    "ms": 140,
+    "note": "槓沿腿下放，活動幅度與實際負重由教練確認。"
+  },
+  "jav": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-jav.webp"
+    },
+    "ms": 140,
+    "note": "站姿出手片段，重置不代表立即取槍；投擲區須淨空。"
+  },
+  "bird": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-bird.webp"
+    },
+    "ms": 140,
+    "note": "交替伸展示意；骨盆維持水平。"
+  },
+  "sideToss": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-sideToss.webp"
+    },
+    "ms": 140,
+    "note": "側向旋轉出手片段；僅在教練確認的安全投擲區練習。"
+  },
+  "plank": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-plank.webp"
+    },
+    "ms": 140,
+    "note": "單側示意，維持時間縮短。"
+  },
+  "row": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-row.webp"
+    },
+    "ms": 140,
+    "note": "俯身角度穩定，示意負重由教練決定。"
+  },
+  "straight": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-straight.webp"
+    },
+    "ms": 105,
+    "note": "直膝交替擺腿節奏示意，非實際跑速。"
+  },
+  "snap": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-snap.webp"
+    },
+    "ms": 105,
+    "note": "徒手髖折疊與伸髖示意。"
+  },
+  "shot": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-shot.webp"
+    },
+    "ms": 140,
+    "note": "原地推出片段，投擲區淨空，依教練指導。"
+  },
+  "bound": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-bound.webp"
+    },
+    "ms": 105,
+    "note": "跨步跳節奏，距離與強度依教練指導。"
+  },
+  "press": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-press.webp"
+    },
+    "ms": 140,
+    "note": "短屈膝後借力推高；使用輕槓練習。"
+  },
+  "chest": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-chest.webp"
+    },
+    "ms": 140,
+    "note": "單次胸前推擲示意；重置不代表實際接球。"
+  },
+  "knees": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-knees.webp"
+    },
+    "ms": 105,
+    "note": "交替高抬腿的分解示意，熟練後再加快。"
+  },
+  "twist": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-twist.webp"
+    },
+    "ms": 140,
+    "note": "輕槓片對角轉體，兩側交替。"
+  },
+  "plate": {
+    "variants": {
+      "unmasked": "gojo-guides/unmasked-plate.webp"
+    },
+    "ms": 140,
+    "note": "寬站側弓步示意；跨出步點與負重由教練確認。"
+  }
+});
