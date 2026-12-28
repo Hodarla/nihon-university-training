@@ -31,7 +31,7 @@ const say = (msg) => {
   if (privateMode && $("status")) $("status").textContent = msg;
 };
 function connectJournal() {
-  if (!privateMode) return;
+  if (!privateMode || current.historical) return;
   $("past").closest(".diary").querySelector("a").href = publicURL;
   $("export").previousElementSibling.textContent =
     "私人紀錄只供獲授權的帳號共用。編輯後按「上傳當日」儲存至雲端，草稿僅保留在此分頁。";
@@ -130,115 +130,132 @@ function planRows(rows) {
     )
     .join("");
 }
-function archiveView(d) {
-  const runs = d?.runs || [],
-    valid = runs.filter((r) => Number(r.time) > 0);
-  const mean = (rs) =>
-    rs.length
-      ? (rs.reduce((s, r) => s + Number(r.time), 0) / rs.length).toFixed(2) +
-        " 秒"
-      : "未記錄";
-  const template = (rows) => rows.map(([name, plan]) => ({ name, plan }));
-  let html =
-    '<section class="hero"><strong>2026 / 12 / 24　週四 · 下午</strong><h2>200m 容量間歇與全身補強</h2><p>上海室內場 · 預計 150 分鐘</p>' +
-    (d
-      ? "<p>有效秒數 " +
-        valid.length +
-        " / " +
-        runs.length +
-        " 趟　平均 " +
-        mean(valid) +
-        "</p>"
-      : "<p>公開版僅顯示原訂課表</p>") +
-    "</section>";
-  if (!privateMode)
-    html += '<a href="' + privateURL + '?history=1">登入查看逐趟實績</a>';
-  html +=
-    "<details><summary>熱身 · 20 分鐘</summary>" +
-    planRows(d?.warm || template(warmTemplate)) +
-    "</details><h3>200m × 6 趟 × 2 組 · 30 分鐘</h3><p>預定趟休 90 秒，組休 5 分鐘</p>";
-  for (let i = 1; i <= 2; i++) {
-    const rs = runs.filter((r) => r.set === i);
-    html +=
-      "<h3>第 " +
-      i +
-      " 組 · 目標 " +
-      (i === 1 ? "36–37" : "35–36") +
-      " 秒</h3>";
-    if (d)
-      html +=
-        "<p>實跑平均 " +
-        mean(rs.filter((r) => Number(r.time) > 0)) +
-        '</p><div class="splits">' +
-        rs
-          .map(
-            (r) =>
-              "<div>第 " +
-              esc(r.rep) +
-              " 趟<b>" +
-              (Number(r.time) > 0
-                ? Number(r.time).toFixed(2) + " 秒"
-                : "未記錄") +
-              "</b>" +
-              esc(
-                [
-                  r.rpe && "RPE " + r.rpe,
-                  r.hr && r.hr + " bpm",
-                  r.rest && "休 " + r.rest + " 秒",
-                  r.note,
-                ]
-                  .filter(Boolean)
-                  .join(" · "),
-              ) +
-              "</div>",
-          )
-          .join("") +
-        "</div>";
-  }
-  html +=
-    "<p>恢復補水 10 分鐘 · 專項技術 45 分鐘</p><details><summary>全身補強 · 35 分鐘 · 3 輪</summary><p>站間休息 20–30 秒，輪間 2 分鐘</p>" +
-    planRows(d?.strength || template(strengthTemplate)) +
-    "</details><p>收操 10 分鐘</p>";
-  if (d) {
-    for (const [k, label] of Object.entries({
-      actualMinutes: "實際分鐘",
-      actualRpe: "課後 RPE",
-      warmNote: "熱身",
-      runNote: "跑步",
-      recoveryNote: "恢復",
-      techNote: "技術",
-      strengthNote: "補強",
-      coolNote: "收操",
-      coachNote: "教練備註",
-      next: "下次安排",
-    }))
-      if (d[k]) html += "<p>" + label + " ｜ " + esc(d[k]) + "</p>";
-    html += '<a href="/journal.html">查看完整原始紀錄及編輯</a>';
-  }
-  html +=
-    '<h3>其他歷史課表</h3><a href="' + publicURL + '">日本大學 A／B 週</a>';
-  $("archiveBody").innerHTML = html;
+// The original 12/24 records use a different schema. Read them without
+// writing, merging or relabelling any historical values.
+const originalSessionId = "2026-12-24-afternoon";
+const originalCacheKey = "jumplab-shanghai-journal-v1";
+const importedHistoryKey = "winter-original-1224-import-v1";
+function validHistoryRecord(r) {
+  return r && r.id === originalSessionId && r.date === "2026-12-24" &&
+    Array.isArray(r.runs) && r.runs.length <= 300 && r.runs.every(x => x && typeof x === "object") &&
+    Array.isArray(r.warm) && r.warm.length <= 100 && r.warm.every(x => x && typeof x === "object") &&
+    Array.isArray(r.strength) && r.strength.length <= 100 && r.strength.every(x => x && typeof x === "object" && (x.rounds == null || Array.isArray(x.rounds)));
 }
-async function openArchive() {
-  $("book").querySelector("h2").textContent = "歷史課表";
-  $("archiveBody").textContent = "讀取中…";
-  if (!$("book").open) $("book").showModal();
-  $("book").scrollTop = 0;
-  if (!privateMode) return archiveView();
+function historyFromCache(key) {
   try {
-    const res = await fetch("/api/journal", { cache: "no-store" });
-    if (!res.ok) throw Error();
-    const d = (await res.json()).records.find(
-      (r) => r.id === "2026-12-24-afternoon",
-    );
-    if (!d) throw Error();
-    if ($("book").querySelector("h2").textContent === "歷史課表")
-      archiveView(d);
-  } catch {
-    $("archiveBody").textContent =
-      "無法讀取 12/24 原始紀錄，請確認登入及連線後重試。";
-  }
+    const cache = JSON.parse(localStorage.getItem(key) || "null");
+    const records = Array.isArray(cache?.records) ? cache.records : [cache];
+    return records.find(validHistoryRecord) || null;
+  } catch { return null; }
 }
+function realTime(r) {
+  return Number.isFinite(Number(r?.time)) && Number(r.time) > 0;
+}
+function historyCount(record) {
+  return record?.runs?.filter(realTime).length || 0;
+}
+async function readArchiveRecord() {
+  const res = await fetch("/api/journal", {cache:"no-store"});
+  if (!res.ok) throw Error("原始日誌無法讀取");
+  const data = await res.json();
+  return data.records?.find(validHistoryRecord) || null;
+}
+function archiveView(d, target = $("archiveBody"), options = {}) {
+  const {source = "", unavailable = false, allowImport = true} = options;
+  const runs = d?.runs || [], valid = runs.filter(realTime);
+  const mean = rs => rs.length ? (rs.reduce((s,r)=>s+Number(r.time),0)/rs.length).toFixed(2)+" 秒" : "未記錄";
+  const template = rows => rows.map(([name, plan])=>({name,plan}));
+  const whole = (v, def, max) => Number.isInteger(Number(v)) && Number(v)>0 && Number(v)<=max ? Number(v) : def;
+  const dist=whole(d?.distance,200,10000), reps=whole(d?.reps,6,30), sets=whole(d?.sets,2,10);
+  const rest=whole(d?.repRest,90,3600), between=whole(d?.groupRest,300,7200);
+  const strengthRounds=whole(d?.strengthRounds,3,8);
+  let html='<section class="hero"><div class="eyebrow">2026 / 12 / 24　星期四 · 下午</div><h1>200m 容量間歇＋全身補強</h1><p>上海室內田徑場 · 心肺耐力 → 專項技術 → 全身補強</p><p>預計 '+esc(d?.planMinutes ?? 150)+' 分鐘 · 目標 RPE '+esc(d?.targetRpe || "7–8")+'</p></section>';
+  html+='<section class="panel"><h2>原始紀錄</h2><p class="note">'+(d ? '來源：'+esc(source || "原始日誌")+'。有效秒數 '+valid.length+' / '+reps*sets+' 趟，平均 '+mean(valid) : unavailable ? "未能讀取私人原始紀錄；下方保留原訂課表。" : "尚未在此瀏覽器找到 12/24 原始實跑資料；下方只顯示原訂課表。")+'</p>';
+  if (allowImport) html+='<div data-history-sources></div><p>可讀取舊版日誌在此瀏覽器的原始紀錄。若是在其他網頁或瀏覽器填寫，請先在舊版按「備份全部 JSON」，再於此選取檔案；不覆蓋原始紀錄，也不會上傳到 GitHub。</p><label>匯入原版 JSON 備份 <input type="file" accept=".json,application/json" data-history-import></label><p role="status" data-history-status></p>';
+  html+=privateMode ? '<p><a href="/journal.html">開啟原始日誌（完整紀錄與編輯）</a></p>' : '<p><a href="'+privateURL+'#2026-12-24">查看私人日誌的原始紀錄</a></p>';
+  html+='</section><section class="panel"><h2>熱身 · '+esc(d?.warmMinutes ?? 20)+' 分鐘</h2>'+planRows(d?.warm || template(warmTemplate))+'</section>';
+  html+='<section class="panel"><h2>心肺耐力 · '+esc(d?.runMinutes ?? 30)+' 分鐘</h2><p><strong>'+dist+'m × '+reps+' 趟 × '+sets+' 組 · 計畫 '+dist*reps*sets+'m</strong></p><p>趟間休 '+rest+' 秒，組間休 '+(between/60)+' 分鐘。</p>';
+  for (let i=1;i<=sets;i++){
+    const rs=runs.filter(r=>Number(r.set)===i);
+    const pace=(i===1 ? d?.pace1 || "36–37" : d?.pace2 || "35–36");
+    html+='<h3>第 '+i+' 組 · 目標 '+esc(pace)+' 秒</h3>';
+    if(d)html+='<p>實跑平均 '+mean(rs.filter(realTime))+'</p>';
+    html+='<div class="splits">'+Array.from({length:reps},(_,j)=>{
+      const r=rs.find(row=>Number(row.rep)===j+1);
+      return '<div>第 '+(j+1)+' 趟<b>'+(realTime(r)?Number(r.time).toFixed(2)+" 秒":d?"未記錄":"待讀取")+'</b>'+esc(r?[r.rpe && "RPE "+r.rpe,r.hr && r.hr+" bpm",r.rest && "休 "+r.rest+" 秒",r.note].filter(Boolean).join(" · "):"")+'</div>';
+    }).join("")+'</div>';
+    if(i<sets)html+='<p class="note">組間預定休息 '+between/60+' 分鐘'+(d?.["groupActual"+i]!==undefined && d?.["groupActual"+i]!=="" ? '｜實際 '+esc(d["groupActual"+i])+' 秒':'')+'</p>';
+  }
+  html+='</section><section class="panel"><h2>專項技術 · '+esc(d?.techMinutes ?? 45)+' 分鐘</h2><p>恢復補水 '+esc(d?.recoveryMinutes ?? 10)+' 分鐘</p><p>專項技術</p>'+(d?.techStatus?'<p>'+esc(d.techStatus)+'</p>':'')+'</section><section class="panel"><h2>全身補強 · '+esc(d?.strengthMinutes ?? 35)+' 分鐘</h2><p class="note">'+strengthRounds+' 輪 · 站間 '+esc(d?.strengthRest || "20–30秒")+'、輪間 '+esc(d?.roundRest || "2分鐘")+'</p>'+planRows(d?.strength || template(strengthTemplate))+'</section><section class="panel"><h2>收操 · '+esc(d?.coolMinutes ?? 10)+' 分鐘</h2>';
+  if(d) {
+    for(const [k,label] of Object.entries({actualMinutes:"實際分鐘",actualRpe:"課後 RPE",warmNote:"熱身",runNote:"跑步",recoveryNote:"恢復",techNote:"技術",strengthNote:"補強",coolNote:"收操",coachNote:"教練備註",next:"下次安排"}))
+      if(d[k]!==undefined && d[k]!=="")html+="<p>"+label+" ｜ "+esc(d[k])+"</p>";
+  }
+  html+='<button type="button" data-history-print>列印／PDF</button></section>';
+  target.innerHTML=html;
+  target.querySelector("[data-history-print]").onclick=()=>print();
+}
+// Display local and cloud separately; never combine different records or overwrite
+// an old journal's localStorage. Only the user-selected import is stored locally.
+function showHistory(target, day = null) {
+  let cloudRecord = null, cloudUnavailable = false, selected = "";
+  const sources = () => [
+    {key:"local",title:"此裝置原始日誌",record:historyFromCache(originalCacheKey)},
+    {key:"import",title:"匯入的原始備份",record:historyFromCache(importedHistoryKey)},
+    {key:"cloud",title:"私人雲端原始日誌",record:cloudRecord},
+  ].filter(x => x.record);
+  const stillVisible = () => day ? current.date===day.date && current.historical : $("book").open && $("book").querySelector("h2").textContent==="歷史課表";
+  function draw(){
+    if(!stillVisible())return;
+    const entries=sources();
+    const choice=entries.find(x=>x.key===selected) || entries.slice().sort((a,b)=>historyCount(b.record)-historyCount(a.record))[0];
+    archiveView(choice?.record,target,{source:choice?.title,unavailable:cloudUnavailable});
+    const host=target.querySelector("[data-history-sources]");
+    if(entries.length>1){
+      const label=document.createElement("label");label.textContent="切換來源（各自保留） ";
+      const select=document.createElement("select");
+      for(const entry of entries)select.add(new Option(entry.title+" · "+historyCount(entry.record)+" 趟有秒數",entry.key));
+      select.value=choice.key;select.onchange=()=>{selected=select.value;draw();};
+      label.append(select);host.append(label);
+    }
+    target.querySelector("[data-history-import]").onchange=async e=>{
+      const file=e.target.files[0];if(!file)return;
+      try{
+        if(file.size>3000000)throw Error();
+        const data=JSON.parse(await file.text());
+        const rec=(Array.isArray(data.records)?data.records:[data]).find(validHistoryRecord);
+        if(!rec)throw Error();
+        const old=historyFromCache(importedHistoryKey);
+        if(old&&JSON.stringify(old)!==JSON.stringify(rec)&&!confirm("更換先前匯入的備份？原始日誌與雲端資料不會被修改。"))return;
+        localStorage.setItem(importedHistoryKey,JSON.stringify(rec));
+        selected="import";draw();
+        target.querySelector("[data-history-status]").textContent="已在此裝置讀入 "+historyCount(rec)+" 趟有效秒數。原始日誌未變更。";
+      }catch{
+        target.querySelector("[data-history-status]").textContent="無法讀入：請選擇原訓練日誌匯出的 JSON（包含 12/24 記錄）。";
+      }
+    };
+    if(day){
+      $("steps").replaceChildren();
+      for(const section of target.querySelectorAll(".panel")){
+        const button=document.createElement("button");button.textContent=section.querySelector("h2").textContent.split(" · ")[0];
+        button.onclick=()=>section.scrollIntoView();$("steps").append(button);section.tab=button;
+      }
+      if(typeof highlight==="function")highlight();
+    }
+  }
+  draw();
+  if(privateMode)readArchiveRecord().then(record=>{cloudRecord=record;draw();}).catch(()=>{cloudUnavailable=true;draw();});
+}
+function renderHistoricalDate(day) {
+  showHistory($("view"),day);
+}
+function openArchive() {
+  $("book").querySelector("h2").textContent="歷史課表";
+  if(!$("book").open)$("book").showModal();
+  $("book").scrollTop=0;
+  showHistory($("archiveBody"));
+}
+
 function manage() {
   $("book").querySelector("h2").textContent = "私人紀錄";
   $("archiveBody").innerHTML = privateMode
@@ -296,7 +313,8 @@ function manage() {
       if (!f || f.size > 3000000) throw Error();
       const data = JSON.parse(await f.text());
       let count = 0;
-      for (const { date } of days) {
+      for (const { date, historical } of days) {
+        if (historical) continue;
         const fields = data[date];
         if (
           !fields ||
@@ -345,7 +363,8 @@ async function startJournal() {
       store[r.date] = r.fields;
       versions[r.date] = r.revision;
     }
-    for (const { date } of days) {
+    for (const { date, historical } of days) {
+        if (historical) continue;
       const local = JSON.parse(
         sessionStorage.getItem("draft-" + date) || "null",
       );
@@ -355,7 +374,7 @@ async function startJournal() {
       pending.add(date);
     }
     loaded = true;
-    render();
+    if (!current.historical) render();
     say(
       pending.size
         ? "已恢復分頁草稿，請核對後上傳。"
@@ -365,3 +384,4 @@ async function startJournal() {
     say("無法讀取雲端，已暫停編輯。請確認登入並重新整理。");
   }
 }
+

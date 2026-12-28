@@ -107,11 +107,22 @@ function referenceRuns(d) {
 }
 function render() {
   let d =
-    days.find((x) => x.date === location.hash.slice(1)) || today || days[0];
+    days.find((x) => x.date === location.hash.slice(1)) || today || days.find(x => !x.historical);
   current = d;
   document
     .querySelectorAll(".session")
     .forEach((b) => b.classList.toggle("active", b.dataset.date === d.date));
+  const companionRoot = $("trainingCompanion");
+  if (companionRoot) companionRoot.style.display = d.historical ? "none" : "";
+  const footer = document.querySelector("footer");
+  if (footer) footer.style.display = d.historical ? "none" : "";
+  if (d.historical) {
+    $("choose").value = d.date;
+    $("prev").disabled = d === days[0];
+    $("next").disabled = d === days.at(-1);
+    renderHistoricalDate(d);
+    return;
+  }
   let h =
     '<section class="hero"><div class="eyebrow">' +
     d.date +
@@ -313,7 +324,7 @@ function render() {
   past.onfocus = refreshDates;
   function refreshDates() {
     const recorded = days.filter((day) =>
-      Object.values(store?.[day.date] || {}).some(Boolean),
+      !day.historical && Object.values(store?.[day.date] || {}).some(Boolean),
     );
     past.replaceChildren(
       new Option(recorded.length ? "選擇日期" : "目前沒有紀錄", ""),
@@ -369,7 +380,7 @@ days.forEach((d, i) => {
         " 週" +
         d.day +
         " · " +
-        (d.level === "休息" ? "休息" : "第 " + (i + 1) + " 天"),
+        (d.historical ? "原始課表" : d.level === "休息" ? "休息" : "第 " + (i + 1) + " 天"),
       d.date,
     ),
   );
@@ -670,7 +681,7 @@ function highlight() {
   let s =
     panels.filter((p) => p.getBoundingClientRect().top < 165).at(-1) ||
     panels[0];
-  for (const p of panels) p.tab.classList.toggle("on", s === p);
+  for (const p of panels) p.tab?.classList.toggle("on", s === p);
 }
 addEventListener("scroll", highlight, { passive: true });
 let duration = 60000,
@@ -988,3 +999,4 @@ document.addEventListener("companion-era", (event) => {
   $("demoEra").value=selectedEra;
 
 });
+

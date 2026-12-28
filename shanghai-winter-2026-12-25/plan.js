@@ -1,6 +1,13 @@
 "use strict";
 const days = [
   {
+    date: "2026-12-24", day: "四", title: "200m容量間歇＋全身補強",
+    level: "原始課表", am: "未記錄", historical: true,
+    run: {dist:200,reps:6,sets:2,pace:"36–37／35–36秒",rest:"趟間90秒，組間5分鐘",groupRestMinutes:5},
+    strNote: "全身補強8站×3輪，站間20–30秒、輪間2分鐘",
+    goal: "心肺耐力 → 專項技術 → 全身性補強",
+  },
+  {
     date: "2026-12-25",
     day: "五",
     am: "標槍專項",
@@ -574,3 +581,4 @@ const previousPairs = {
     5: "小腿等長30秒＋脛前肌抬舉12次",
   },
 };
+
