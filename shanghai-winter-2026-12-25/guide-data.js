@@ -740,3 +740,19 @@ Object.assign(window.GOJO_GUIDES, {
     "note": "單次過欄片段示意；欄高、步點及技術由教練確認。"
   }
 });
+
+/* Additional character-era renditions, independently rendered and visually checked. */
+window.GOJO_GUIDES["push"].variants["student"]="gojo-guides/student-push.webp";
+window.GOJO_GUIDES["push"].variants["teacher"]="gojo-guides/teacher-push.webp";
+window.GOJO_GUIDES["wall"].variants["student"]="gojo-guides/student-wall.webp";
+window.GOJO_GUIDES["wall"].variants["teacher"]="gojo-guides/teacher-wall.webp";
+window.GOJO_GUIDES["two"].variants["student"]="gojo-guides/student-two.webp";
+window.GOJO_GUIDES["two"].variants["teacher"]="gojo-guides/teacher-two.webp";
+window.GOJO_GUIDES["shift"].variants["student"]="gojo-guides/student-shift.webp";
+window.GOJO_GUIDES["shift"].variants["teacher"]="gojo-guides/teacher-shift.webp";
+window.GOJO_GUIDES["over"].variants["student"]="gojo-guides/student-over.webp";
+window.GOJO_GUIDES["over"].variants["teacher"]="gojo-guides/teacher-over.webp";
+window.GOJO_GUIDES["squat"].variants["student"]="gojo-guides/student-squat.webp";
+window.GOJO_GUIDES["squat"].variants["teacher"]="gojo-guides/teacher-squat.webp";
+window.GOJO_GUIDES["three"].variants["student"]="gojo-guides/student-three.webp";
+window.GOJO_GUIDES["three"].variants["teacher"]="gojo-guides/teacher-three.webp";
