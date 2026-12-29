@@ -6,7 +6,7 @@ function splitFields(day, fields) {
   if (!day.run || day.historical) return out;
   for (let i=0;i<day.run.reps*day.run.sets;i++){
     const k='run'+i, v=fields?.[k];
-    if (['string','number'].includes(typeof v) && /^\d+(\.\d+)?$/.test(v) && Number.isFinite(+v) && +v>0) out[k]=v;
+    if (['string','number'].includes(typeof v) && /^\d+(\.\d+)?$/.test(v) && Number.isFinite(+v) && +v >= (day.run.dist===200?15:8) && +v<600 && /^\d{1,3}(\.\d{1,3})?$/.test(v)) out[k]=v;
   }
   return out;
 }
@@ -15,7 +15,7 @@ function queueTimes(date){
   queued.add(date);
   sessionStorage.setItem('seconds-'+date,'1');
   clearTimeout(timers[date]);
-  timers[date]=setTimeout(()=>syncTimes(date),1200);
+  timers[date]=setTimeout(()=>syncTimes(date),1700);
 }
 function clearQueue(date){
   queued.delete(date);
@@ -58,7 +58,7 @@ async function importTimes(records){
     }
   }
   if(!additions.length)return '沒有可新增的秒數。略過已有紀錄或草稿的 '+skipped+' 趟。';
-  if(!confirm('將下列秒數加入私人雲端，略過已有紀錄或草稿的 '+skipped+' 趟。\n'+additions.map(([date,k,v])=>date+' 第'+(+k.slice(3)+1)+'趟 '+v+' 秒').join('\n')))return '已取消';
+  if(!confirm('將下列秒數加入雲端並公開到 GitHub，略過已有紀錄或草稿的 '+skipped+' 趟。\n'+additions.map(([date,k,v])=>date+' 第'+(+k.slice(3)+1)+'趟 '+v+' 秒').join('\n')))return '已取消';
   const dates=new Set();
   for(const [date,k,v] of additions){
     (store[date]??={})[k]=v;dates.add(date);

@@ -34,7 +34,7 @@ function connectJournal() {
   if (!privateMode || current.historical) return;
   $("past").closest(".diary").querySelector("a").href = publicURL;
   $("export").previousElementSibling.textContent =
-    "私人紀錄只供獲授權的帳號共用。有效秒數自動同步。其餘欄位及刪除請按「上傳當日」，草稿只保留於此分頁。";
+    "日期、距離、組趟及有效秒數會自動公開至 GitHub，其他資料留在私人日誌。其餘欄位及刪除請按「上傳當日」，草稿只保留於此分頁。";
   $("save").textContent = "上傳當日";
   $("save").onclick = upload;
   $("save").disabled = !loaded || busy.has(current.date);
@@ -102,12 +102,13 @@ async function saveDay(date, partial) {
     if(partial && !queued.has(date))clearQueue(date);
     remoteDays[date]=fields;
     saved=true;
+    if(data.publication)reportPublication(data.publication);
     if($("compareTimes"))$("compareTimes").innerHTML=comparisons();
     if (snapshot === JSON.stringify(store[date]) || (Object.keys(fields).length===Object.keys(store[date]).length && Object.keys(fields).every(k=>fields[k]===store[date][k]))) {
       clearQueue(date);
       pending.delete(date);
       sessionStorage.removeItem("draft-" + date);
-      say(date + " 已上傳至私人雲端");
+      say(date + " 已上傳至私人雲端" + (data.publication ? (["published","current"].includes(data.publication) ? " · 秒數已公開" : " · GitHub 尚未同步") : ""));
     } else {
       sessionStorage.setItem(
         "draft-" + date,
@@ -274,7 +275,7 @@ function openArchive() {
 function manage() {
   $("book").querySelector("h2").textContent = "私人紀錄";
   $("archiveBody").innerHTML = privateMode
-    ? '<p>有效秒數自動同步至指定帳號。備註、其餘欄位或刪除請按「上傳當日」。重新整理可取得另一台裝置上傳的版本。</p><button id="sendDay">上傳當日</button><button id="reloadCloud">重新整理</button><h3>帶入舊裝置紀錄</h3><p>選取從公開版匯出的 JSON。秒數檔只補空白趟次，確認後同步。完整備份只帶入空白日期，需逐日上傳。</p><button id="pickLog">選取本機 JSON</button><input hidden type="file" id="fileLog" accept=".json,application/json"><p id="fileStatus" role="status"></p><div id="pending"></div>'
+    ? '<p>有效秒數會自動公開到 GitHub。備註、其餘欄位或刪除請按「上傳當日」。重新整理可取得另一台裝置上傳的版本。</p><button id="sendDay">上傳當日</button><button id="reloadCloud">重新整理</button><h3>帶入舊裝置紀錄</h3><p>選取從公開版匯出的 JSON。秒數檔只補空白趟次，確認後同步。完整備份只帶入空白日期，需逐日上傳。</p><button id="pickLog">選取本機 JSON</button><input hidden type="file" id="fileLog" accept=".json,application/json"><p id="fileStatus" role="status"></p><div id="pending"></div>'
     : '<p>公開課表的輸入只存在這台裝置。登入私人版後，選手與教練可用相同課表上傳及查看成績。</p><a href="' +
       privateURL +
       "#" +
@@ -371,13 +372,14 @@ function manage() {
   };
 }
 async function startJournal() {
+  startResults();
   $("archive").onclick = openArchive;
   $("cloud").onclick = manage;
   if (location.hash === "#history" || location.search === "?history=1")
     openArchive();
   if (!privateMode) {
     $("cloudInfo").hidden=false;
-    $("cloudInfo").innerHTML='目前只存本機 · <a style="color:inherit;font-weight:bold" href="'+privateURL+'">登入私人版，自動同步秒數 →</a>';
+    $("cloudInfo").innerHTML='公開版只供本機輸入 · <a style="color:inherit;font-weight:bold" href="'+privateURL+'">登入記錄，秒數自動公開至 GitHub →</a>';
     const link=$("cloudInfo").querySelector("a");
     link.onclick=()=>{link.href=privateURL+"#"+current.date};
     return;
@@ -404,11 +406,12 @@ async function startJournal() {
       pending.add(date);
     }
     loaded = true;
+    retryPublication();
     if (!current.historical) render();
     say(
       pending.size
         ? "已恢復分頁草稿，請核對後上傳。"
-        : "私人版 · 秒數自動同步，點「雲端紀錄」比較成績。其他欄位請手動上傳。",
+        : "已登入 · 輸入秒數會自動公開到 GitHub，其他欄位僅限私人日誌。",
     );
     for(const date of pending)if(sessionStorage.getItem("seconds-"+date))queueTimes(date);
   } catch {

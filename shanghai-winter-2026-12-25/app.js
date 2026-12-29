@@ -144,9 +144,8 @@ function render() {
     (d.level === "休息"
       ? "今日不補課、不追加高強度。"
       : d.capacityDay
-        ? (d.rounds
-            ? "下午15:00｜熱身 → 200m 容量間歇 → 恢復與輕重量熱身 → 重量兩循環 → 收操"
-            : "下午15:00｜熱身 → 200m 容量間歇 → 恢復 → 全身素質兩循環 → 收操")
+        ? "下午15:00｜熱身 → 200m 容量間歇 → 恢復 → 視體力做徒手核心 → 收操"
+        : d.strengthProfile === "C" ? "下午15:00｜熱身 → 小欄架節奏 → 輕重量熱身 → 重量 C 兩循環 → 收操"
         : "下午15:00｜熱身20分鐘 → 主課 → 收操10–15分鐘") +
     "</p><p><strong>今日重點：</strong>" +
     esc(d.goal || "") +
@@ -155,8 +154,9 @@ function render() {
     h +=
       '<section class="panel"><h2>課前與熱身</h2><p>' +
       (d.day === "一" || d.day === "五"
-        ? "慢跑800m → 動態伸展5分鐘 → 雙腳連續小跳20m×2 → A-Skip 30m×2 → 跨步跳30m×2 → 直膝跑30m×2 → 高抬腿跑30m×2 → 直膝跑→小步跑→高抬腿跑60m×2 → 漸進加速60m×2。依當日恢復調整跨步跳；有安排釘鞋時，換鞋後漸進適應。重量課先做輕負荷熱身組。"
-        : "輕鬆跑、動態伸展、髖踝活動、跑步基本動作；逐步提高速度。重量課先做輕負荷熱身組。") +
+        ? "慢跑800m → 動態伸展5分鐘 → 雙腳連續小跳20m×2 → A-Skip 30m×2 → 跨步跳30m×2 → 直膝跑30m×2 → 高抬腿跑30m×2 → 直膝跑→小步跑→高抬腿跑60m×2 → 漸進加速60m×2。依當日恢復調整跨步跳；有安排釘鞋時，換鞋後漸進適應。"
+        : "輕鬆跑、動態伸展、髖踝活動、跑步基本動作；逐步提高速度。") +
+      (d.rounds ? "重量課先做輕負荷熱身組。" : "") +
       '</p><p class="note">尖銳疼痛、暈眩、跑姿或落地失控立即停止。疲勞明顯時減量，不補未完成組數。</p><label>課前狀態 ' +
       input("ready", "恢復感受／備註") +
       "</label></section>";
@@ -182,6 +182,9 @@ function render() {
         "｜" +
         esc(r.note) +
         "</p>";
+      h += privateMode
+        ? '<p class="note">實跑秒數會自動公開至 GitHub。RPE、勾選及備註只存私人日誌。</p>'
+        : '<p class="note"><a href="'+privateURL+'#'+d.date+'">登入填寫並自動公開秒數 →</a>　下方輸入只存本機，公開實跑成績列在各組下方。</p>';
       const groupRest = r.groupRestMinutes ?? 5, repRest = r.repRestSeconds ?? 90;
       if (d.capacityDay) {
         h +=
@@ -291,7 +294,7 @@ function render() {
     input("sessionRpe", "1–10", "number") +
     '</label><label>教練／選手備註<textarea data-k="notes" placeholder="完成狀況、調整、恢復">' +
     esc(rec("notes")) +
-    '</textarea></label><p class="note">此處新增的紀錄只存本機。已公布的逐趟秒數另列於「公開成績」，新輸入的內容不會自動公開。</p><button id="export">匯出本機 JSON</button> <button id="print">列印／PDF</button><div class="diary"><label>回看有紀錄的日期<select id="past"></select></label><a href="../">日本大學 A／B 週 · 歷史訓練紀錄 →</a></div></section><div class="savebar"><span id="status">本機紀錄</span><button id="save">儲存紀錄</button></div>';
+    '</textarea></label><p class="note">此處新增的紀錄只存本機。已公布的逐趟秒數另列於「公開成績」，要自動公開秒數，請先登入記錄。</p><button id="export">匯出本機 JSON</button> <button id="print">列印／PDF</button><div class="diary"><label>回看有紀錄的日期<select id="past"></select></label><a href="../">日本大學 A／B 週 · 歷史訓練紀錄 →</a></div></section><div class="savebar"><span id="status">本機紀錄</span><button id="save">儲存紀錄</button></div>';
   $("view").innerHTML = h;
   all("[data-rest]", $("view")).forEach(
     (b) =>
@@ -442,7 +445,7 @@ function enhance(d) {
         "<strong>每輪 7 站，共 " +
         d.rounds +
         ' 輪</strong><p>每輪依序做第 1 至 7 站，次數為上限，明顯減速或姿勢變形就停。點下方輪次可跳到未完成的站。保留配對休息，動作品質下降就減量，不補做。</p><div id="rounds"></div>';
-      if (d.capacityDay || d.strengthProfile === "A")
+      if (d.capacityDay || d.strengthProfile)
         guide.insertAdjacentHTML(
           "beforeend",
           "<details><summary>主站選重與速度控制</summary><p>僅供有可靠 1RM 紀錄、技術熟練且經教練確認時參考。" +
@@ -467,6 +470,7 @@ function enhance(d) {
     }
     if (circuit) {
       const panel = sections.at(-2);
+      if(d.date==="2027-01-04") panel.dataset.extra="1";
       panel.querySelector("h2").textContent = "全身素質 · 核心循環";
       const guide = document.createElement("div");
       guide.className = "circuit";
@@ -493,7 +497,7 @@ function enhance(d) {
     sections[0].insertAdjacentHTML(
       "beforeend",
       "<small>勾選每趟跑步、每項技術或每組肌力，底部會更新進度。點時間調整倒數。" +
-        (d.run?.sets === 2 && !d.run.plannedSets ? "「＋」另計選做，不必為了達標補做。" : "") +
+        (d.date==="2027-01-04" ? "「＋」為選做核心，跑完疲勞可直接收操。" : d.run?.sets === 2 && !d.run.plannedSets ? "「＋」另計選做，不必為了達標補做。" : "") +
         "</small>",
     );
     if (d.run)
@@ -552,7 +556,7 @@ function enhance(d) {
           "｜" +
           d.strength[i][2];
       const ids = strengthMoves(title);
-      if ((d.capacityDay || d.strengthProfile === "A") && ids[0] === "rdl") ids.push("slowRdl");
+      if ((d.capacityDay || d.strengthProfile) && ids[0] === "rdl") ids.push("slowRdl");
       clips(el.querySelector("p"), ids);
       if (d.day === "三" && (i === 3 || i === 5)) {
         const alt = document.createElement("div");
