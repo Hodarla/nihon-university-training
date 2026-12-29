@@ -176,7 +176,7 @@ async function readArchiveRecord() {
 }
 function archiveView(d, target = $("archiveBody"), options = {}) {
   const {source = "", unavailable = false, allowImport = true} = options;
-  const runs = d?.runs || [], valid = runs.filter(realTime);
+  const runs = d?.runs || publicSplits("2026-12-24"), valid = runs.filter(realTime);
   const mean = rs => rs.length ? (rs.reduce((s,r)=>s+Number(r.time),0)/rs.length).toFixed(2)+" 秒" : "未記錄";
   const template = rows => rows.map(([name, plan])=>({name,plan}));
   const whole = (v, def, max) => Number.isInteger(Number(v)) && Number(v)>0 && Number(v)<=max ? Number(v) : def;
@@ -184,7 +184,8 @@ function archiveView(d, target = $("archiveBody"), options = {}) {
   const rest=whole(d?.repRest,90,3600), between=whole(d?.groupRest,300,7200);
   const strengthRounds=whole(d?.strengthRounds,3,8);
   let html='<section class="hero"><div class="eyebrow">2026 / 12 / 24　星期四 · 下午</div><h1>200m 容量間歇＋全身補強</h1><p>上海室內田徑場 · 心肺耐力 → 專項技術 → 全身補強</p><p>預計 '+esc(d?.planMinutes ?? 150)+' 分鐘 · 目標 RPE '+esc(d?.targetRpe || "7–8")+'</p></section>';
-  html+='<section class="panel"><h2>原始紀錄</h2><p class="note">'+(d ? '來源：'+esc(source || "原始日誌")+'。有效秒數 '+valid.length+' / '+reps*sets+' 趟，平均 '+mean(valid) : unavailable ? "未能讀取私人原始紀錄；下方保留原訂課表。" : "尚未在此瀏覽器找到 12/24 原始實跑資料；下方只顯示原訂課表。")+'</p>';
+  html+=publishedPanel("2026-12-24");
+  html+='<section class="panel"><h2>原始紀錄</h2><p class="note">'+(d ? '來源：'+esc(source || "原始日誌")+'。有效秒數 '+valid.length+' / '+reps*sets+' 趟，平均 '+mean(valid) : unavailable ? "未能讀取私人原始紀錄；下方保留原訂課表。" : "公開秒數見上方。此裝置沒有完整的私人日誌，下方顯示原訂課表。")+'</p>';
   if (allowImport) html+='<div data-history-sources></div><p>可讀取舊版日誌在此瀏覽器的原始紀錄。若是在其他網頁或瀏覽器填寫，請先在舊版按「備份全部 JSON」，再於此選取檔案；不覆蓋原始紀錄，也不會上傳到 GitHub。</p><label>匯入原版 JSON 備份 <input type="file" accept=".json,application/json" data-history-import></label><p role="status" data-history-status></p>';
   html+=privateMode ? '<p><a href="/journal.html">開啟原始日誌（完整紀錄與編輯）</a></p>' : '<p><a href="'+privateURL+'#2026-12-24">查看私人日誌的原始紀錄</a></p>';
   html+='</section><section class="panel"><h2>熱身 · '+esc(d?.warmMinutes ?? 20)+' 分鐘</h2>'+planRows(d?.warm || template(warmTemplate))+'</section>';
@@ -196,7 +197,7 @@ function archiveView(d, target = $("archiveBody"), options = {}) {
     if(d)html+='<p>實跑平均 '+mean(rs.filter(realTime))+'</p>';
     html+='<div class="splits">'+Array.from({length:reps},(_,j)=>{
       const r=rs.find(row=>Number(row.rep)===j+1);
-      return '<div>第 '+(j+1)+' 趟<b>'+(realTime(r)?Number(r.time).toFixed(2)+" 秒":d?"未記錄":"待讀取")+'</b>'+esc(r?[r.rpe && "RPE "+r.rpe,r.hr && r.hr+" bpm",r.rest && "休 "+r.rest+" 秒",r.note].filter(Boolean).join(" · "):"")+'</div>';
+      return '<div>第 '+(j+1)+' 趟<b>'+(realTime(r)?Number(r.time).toFixed(2)+" 秒":"未記錄")+'</b>'+esc(r?[r.rpe && "RPE "+r.rpe,r.hr && r.hr+" bpm",r.rest && "休 "+r.rest+" 秒",r.note].filter(Boolean).join(" · "):"")+'</div>';
     }).join("")+'</div>';
     if(i<sets)html+='<p class="note">組間預定休息 '+between/60+' 分鐘'+(d?.["groupActual"+i]!==undefined && d?.["groupActual"+i]!=="" ? '｜實際 '+esc(d["groupActual"+i])+' 秒':'')+'</p>';
   }

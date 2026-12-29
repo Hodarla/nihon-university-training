@@ -182,11 +182,13 @@ function render() {
         "｜" +
         esc(r.note) +
         "</p>";
-      const groupRest = r.groupRestMinutes ?? 5;
+      const groupRest = r.groupRestMinutes ?? 5, repRest = r.repRestSeconds ?? 90;
       if (d.capacityDay) {
         h +=
-          `<div class="clips"><button data-rest="90">趟間 90 秒</button><button data-rest="${groupRest * 60}">組間 ${groupRest} 分鐘</button></div>`;
-        h += referenceRuns(d);
+          `<div class="clips"><button data-rest="${repRest}">趟間 ${repRest} 秒</button><button data-rest="${groupRest * 60}">組間 ${groupRest} 分鐘</button></div>`;
+        h += r.plannedSets
+          ? '<p class="note">配速依據 · 12/24 平均 37.13 秒（11 趟），12/28 平均 35.97 秒（12 趟）。12/28 第一組 35.65 秒、第二組 36.29 秒，這次先控制開局，兩組維持同一節奏。</p>'
+          : referenceRuns(d);
       }
       for (let g = 0; g < r.sets; g++) {
         if (r.sets > 1)
@@ -208,7 +210,7 @@ function render() {
             '<div class="runrow"><b>' +
             (j + 1) +
             "趟</b>" +
-            input("run" + i, "實際秒數", "number") +
+            input("run" + i, r.plannedSets ? "目標 36.5 秒" : "實際秒數", "number") +
             input("rpe" + i, "RPE", "number") +
             check("rd" + i) +
             "</div>";
@@ -218,7 +220,7 @@ function render() {
           if (g < r.sets - 1) h += `<p class="note">組間休息 ${groupRest} 分鐘</p>`;
         }
       }
-      h += "</section>";
+      h += publishedPanel(d.date) + "</section>";
     }
     if (d.drills) {
       h +=
@@ -289,7 +291,7 @@ function render() {
     input("sessionRpe", "1–10", "number") +
     '</label><label>教練／選手備註<textarea data-k="notes" placeholder="完成狀況、調整、恢復">' +
     esc(rec("notes")) +
-    '</textarea></label><p class="note">紀錄只儲存在此瀏覽器，不傳至 GitHub 或雲端；換裝置需自行匯出備份。公開頁面不含私人實測紀錄。</p><button id="export">匯出本機 JSON</button> <button id="print">列印／PDF</button><div class="diary"><label>回看有紀錄的日期<select id="past"></select></label><a href="../">日本大學 A／B 週 · 歷史訓練紀錄 →</a></div></section><div class="savebar"><span id="status">本機紀錄</span><button id="save">儲存紀錄</button></div>';
+    '</textarea></label><p class="note">此處新增的紀錄只存本機。已公布的逐趟秒數另列於「公開成績」，新輸入的內容不會自動公開。</p><button id="export">匯出本機 JSON</button> <button id="print">列印／PDF</button><div class="diary"><label>回看有紀錄的日期<select id="past"></select></label><a href="../">日本大學 A／B 週 · 歷史訓練紀錄 →</a></div></section><div class="savebar"><span id="status">本機紀錄</span><button id="save">儲存紀錄</button></div>';
   $("view").innerHTML = h;
   all("[data-rest]", $("view")).forEach(
     (b) =>
@@ -491,7 +493,7 @@ function enhance(d) {
     sections[0].insertAdjacentHTML(
       "beforeend",
       "<small>勾選每趟跑步、每項技術或每組肌力，底部會更新進度。點時間調整倒數。" +
-        (d.run?.sets === 2 ? "「＋」另計選做，不必為了達標補做。" : "") +
+        (d.run?.sets === 2 && !d.run.plannedSets ? "「＋」另計選做，不必為了達標補做。" : "") +
         "</small>",
     );
     if (d.run)
@@ -633,7 +635,7 @@ function enhance(d) {
           (circuit || d.rounds ? "輪" : "組");
       });
     });
-    if (d.run?.sets === 2) {
+    if (d.run?.sets === 2 && !d.run.plannedSets) {
       const group = all(".run-group")[1];
       group.dataset.extra = "1";
       group.querySelector("h3").append("（依疲勞調整）");
@@ -755,7 +757,7 @@ function dayTimer() {
     current.run?.shoe === "釘鞋"
       ? 360
       : current.capacityDay || current.run?.rest === "90秒"
-        ? 90
+        ? current.run?.repRestSeconds ?? 90
         : current.drills?.[0][1].includes("90秒")
           ? 90
           : 60,
