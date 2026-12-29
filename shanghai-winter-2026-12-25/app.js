@@ -80,11 +80,15 @@ function check(k) {
 // Summarize only same-browser runs. Never infer a 200 m performance from 100 m.
 function referenceRuns(d) {
   const summary = [];
+  if(privateMode && baseline && d.run.dist===200) {
+    const times=baseline.runs.filter(realTime).map(r=>+r.time);
+    if(times.length)summary.push("12/24 · 200m 已記 "+times.length+" 趟，平均 "+(times.reduce((a,b)=>a+b,0)/times.length).toFixed(2)+" 秒");
+  }
   for (const date of ["2026-12-25", "2026-12-28"]) {
     if (date >= d.date) continue;
     const row = store?.[date],
       run = days.find((day) => day.date === date)?.run;
-    if (!row || !run) continue;
+    if (!row || !run || run.dist!==d.run.dist) continue;
     const times = Array.from({ length: run.reps * run.sets }, (_, i) =>
       Number(row["run" + i]),
     ).filter((t) => Number.isFinite(t) && t > 0);
@@ -102,7 +106,7 @@ function referenceRuns(d) {
     );
   }
   return summary.length
-    ? "<small>本機實跑參考<br>" + summary.join("<br>") + "</small>"
+    ? "<small>同距離實跑參考<br>" + summary.join("<br>") + "</small>"
     : "";
 }
 function render() {
@@ -313,6 +317,7 @@ function render() {
         store[d.date][recordField(el.dataset.k,d)] =
           el.type === "checkbox" ? el.checked : el.value;
         save();
+        if (/^run[0-9]+$/.test(el.dataset.k)) queueTimes(d.date);
         refreshDates();
         progress(el.type === "checkbox" && el.checked);
       }),

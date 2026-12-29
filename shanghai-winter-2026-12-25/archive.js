@@ -34,7 +34,7 @@ function connectJournal() {
   if (!privateMode || current.historical) return;
   $("past").closest(".diary").querySelector("a").href = publicURL;
   $("export").previousElementSibling.textContent =
-    "私人紀錄只供獲授權的帳號共用。編輯後按「上傳當日」儲存至雲端，草稿僅保留在此分頁。";
+    "私人紀錄只供獲授權的帳號共用。有效秒數自動同步。其餘欄位及刪除請按「上傳當日」，草稿只保留於此分頁。";
   $("save").textContent = "上傳當日";
   $("save").onclick = upload;
   $("save").disabled = !loaded || busy.has(current.date);
@@ -60,8 +60,10 @@ function draft() {
     say("分頁草稿無法儲存，請先上傳或匯出。");
   }
 }
-async function upload() {
-  const date = current.date;
+function upload() {
+  return saveDay(current.date);
+}
+async function saveDay(date, partial) {
   if (
     !loaded ||
     busy.has(date) ||
@@ -69,30 +71,40 @@ async function upload() {
     !Object.keys(store[date]).length
   )
     return say("請先填寫當日紀錄。");
-  const snapshot = JSON.stringify(store[date]);
+  const fields=partial||{...store[date]};
+  if(partial) {queued.delete(date); clearTimeout(timers[date]);}
+  let saved=false;
+  const snapshot = JSON.stringify(fields);
   busy.add(date);
-  $("save").disabled = true;
+  if ($("save") && date===current.date) $("save").disabled = true;
   say("正在上傳 " + date);
   try {
     const res = await fetch("/api/winter", {
-      method: "PUT",
+      method: "PUT", keepalive: true,
       headers: { "Content-Type": "application/json", "X-Winter": "1" },
       body: JSON.stringify({
         date,
         revision: versions[date] || 0,
-        fields: store[date],
+        fields,
       }),
     });
-    if (res.status === 409)
+    if (res.status === 409) {
+      clearQueue(date);
       return say(
         date +
           " 已有較新的雲端版本。請先匯出草稿，再到雲端紀錄重讀當日。此次沒有覆蓋雲端。",
       );
+    }
     if (!res.ok) throw Error();
     const data = await res.json();
     if (!Number.isInteger(data.revision)) throw Error();
     versions[date] = data.revision;
-    if (snapshot === JSON.stringify(store[date])) {
+    if(partial && !queued.has(date))clearQueue(date);
+    remoteDays[date]=fields;
+    saved=true;
+    if($("compareTimes"))$("compareTimes").innerHTML=comparisons();
+    if (snapshot === JSON.stringify(store[date]) || (Object.keys(fields).length===Object.keys(store[date]).length && Object.keys(fields).every(k=>fields[k]===store[date][k]))) {
+      clearQueue(date);
       pending.delete(date);
       sessionStorage.removeItem("draft-" + date);
       say(date + " 已上傳至私人雲端");
@@ -101,12 +113,14 @@ async function upload() {
         "draft-" + date,
         JSON.stringify({ fields: store[date], revision: data.revision }),
       );
-      say("仍有新修改，請再次上傳。");
+      say(partial ? date+" 秒數已同步，其他草稿請按「上傳當日」。":"仍有新修改，請再次上傳。");
     }
   } catch {
+    if(partial)queued.add(date);
     say("無法確認上傳結果，請保留草稿並檢查登入與網路。");
   } finally {
     busy.delete(date);
+    if(saved && queued.has(date))queueTimes(date);
     connectJournal();
   }
 }
@@ -259,19 +273,21 @@ function openArchive() {
 function manage() {
   $("book").querySelector("h2").textContent = "私人紀錄";
   $("archiveBody").innerHTML = privateMode
-    ? '<p>目前只向指定帳號開放。每次編輯後，請按「上傳當日」。重新整理可取得另一台裝置上傳的版本。</p><button id="sendDay">上傳當日</button><button id="reloadCloud">重新整理</button><h3>帶入舊裝置紀錄</h3><p>選取從公開版匯出的 JSON。只帶入尚無資料的日期，核對後逐日上傳。</p><button id="pickLog">選取本機 JSON</button><input hidden type="file" id="fileLog" accept=".json,application/json"><p id="fileStatus" role="status"></p><div id="pending"></div>'
+    ? '<p>有效秒數自動同步至指定帳號。備註、其餘欄位或刪除請按「上傳當日」。重新整理可取得另一台裝置上傳的版本。</p><button id="sendDay">上傳當日</button><button id="reloadCloud">重新整理</button><h3>帶入舊裝置紀錄</h3><p>選取從公開版匯出的 JSON。秒數檔只補空白趟次，確認後同步。完整備份只帶入空白日期，需逐日上傳。</p><button id="pickLog">選取本機 JSON</button><input hidden type="file" id="fileLog" accept=".json,application/json"><p id="fileStatus" role="status"></p><div id="pending"></div>'
     : '<p>公開課表的輸入只存在這台裝置。登入私人版後，選手與教練可用相同課表上傳及查看成績。</p><a href="' +
       privateURL +
       "#" +
       current.date +
-      '">登入私人版</a><h3>移轉這台裝置的舊紀錄</h3><p>先匯出檔案，再到私人版的「雲端紀錄」選取本機 JSON。檔案含私人紀錄，請妥善保管。</p><button id="backup">匯出本機 JSON</button>';
+      '">登入私人版</a><h3>移轉這台裝置的舊紀錄</h3><p>先匯出檔案，再到私人版的「雲端紀錄」選取本機 JSON。檔案含私人紀錄，請妥善保管。</p><button id="timesBackup">只匯出秒數</button><button id="backup">匯出本機 JSON</button>';
   $("book").showModal();
   $("book").scrollTop = 0;
   if (!privateMode) {
-    $("backup").onclick = () => $("export").click();
+    $("timesBackup").onclick=exportTimes;
+    $("backup").onclick = () => current.historical ? alert("請先選擇 12/25 以後的日期再匯出完整備份。") : $("export").click();
     return;
   }
-  $("sendDay").disabled = !loaded || busy.has(current.date);
+  $("archiveBody").insertAdjacentHTML("afterbegin",'<div id="compareTimes">'+comparisons()+"</div>");
+  $("sendDay").disabled = current.historical || !loaded || busy.has(current.date);
   $("sendDay").onclick = () => {
     $("book").close();
     upload();
@@ -287,6 +303,7 @@ function manage() {
         )
       )
         return;
+      clearQueue(current.date);
       sessionStorage.removeItem("draft-" + current.date);
       location.reload();
     };
@@ -312,6 +329,10 @@ function manage() {
       const f = e.target.files[0];
       if (!f || f.size > 3000000) throw Error();
       const data = JSON.parse(await f.text());
+      if(data.format==="winter-times-1"){
+        $("fileStatus").textContent=await importTimes(data.records);
+        list();return;
+      }
       let count = 0;
       for (const { date, historical } of days) {
         if (historical) continue;
@@ -353,13 +374,21 @@ async function startJournal() {
   $("cloud").onclick = manage;
   if (location.hash === "#history" || location.search === "?history=1")
     openArchive();
-  if (!privateMode) return;
+  if (!privateMode) {
+    $("cloudInfo").hidden=false;
+    $("cloudInfo").innerHTML='目前只存本機 · <a style="color:inherit;font-weight:bold" href="'+privateURL+'">登入私人版，自動同步秒數 →</a>';
+    const link=$("cloudInfo").querySelector("a");
+    link.onclick=()=>{link.href=privateURL+"#"+current.date};
+    return;
+  }
   $("cloud").textContent = "雲端紀錄";
   say("正在讀取私人紀錄…");
   try {
     const res = await fetch("/api/winter", { cache: "no-store" });
     if (!res.ok) throw Error();
+    baseline=await readArchiveRecord().catch(()=>null);
     for (const r of await res.json()) {
+      remoteDays[r.date]={...r.fields};
       store[r.date] = r.fields;
       versions[r.date] = r.revision;
     }
@@ -378,8 +407,9 @@ async function startJournal() {
     say(
       pending.size
         ? "已恢復分頁草稿，請核對後上傳。"
-        : "私人版 · 編輯後按「上傳當日」與授權帳號共用",
+        : "私人版 · 秒數自動同步，點「雲端紀錄」比較成績。其他欄位請手動上傳。",
     );
+    for(const date of pending)if(sessionStorage.getItem("seconds-"+date))queueTimes(date);
   } catch {
     say("無法讀取雲端，已暫停編輯。請確認登入並重新整理。");
   }
