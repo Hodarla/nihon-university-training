@@ -31,6 +31,7 @@ function save() {
 }
 // Keep actual records from the pre-swap plan on their original date.
 function recordField(k, day = current) {
+  if(day.priorDrills && /^d[drn]\d+$/.test(k))return day.strengthRevision+"_"+k;
   return day.strengthRevision && /^(?:(?:s|kg|sr|speed)\d+-\d+|revision\d+)$/.test(k)
     ? day.strengthRevision + "_" + k
     : k;
@@ -49,7 +50,11 @@ function oldStrengthHistory(day) {
       return "<p><strong>"+esc(oldTitle)+" · 第 "+(j+1)+" 輪／組</strong><br>"+esc([done?"已勾選":"未勾選","重量／完成量 "+(load??"—"),"RPE "+(rpe??"—"),speed?"速度／品質 "+speed:""].filter(Boolean).join(" · "))+"</p>";
     }).filter(Boolean);
   });
-  return entries.length ? '<details class="note"><summary>對調前的原始肌力紀錄（保留，不計新版進度）</summary>'+entries.join("")+"</details>" : "";
+  for(const [i,name] of (day.priorDrills||[]).entries()){
+    const fields=[log["dd"+i]?"已勾選":"",log["dr"+i],log["dn"+i]].filter(Boolean);
+    if(fields.length)entries.push("<p>"+esc(name+" · "+fields.join(" / "))+"</p>");
+  }
+  return entries.length ? '<details class="note"><summary>調整前的原始紀錄（保留，不計新版進度）</summary>'+entries.join("")+"</details>" : "";
 }
 function input(k, ph, type = "text") {
   return (
@@ -143,6 +148,7 @@ function render() {
     "</p><p>" +
     (d.level === "休息"
       ? "今日不補課、不追加高強度。"
+      : d.run && d.drills ? "下午15:00｜熱身 → 小欄架 → 釘鞋 120m × 4 → 全身核心兩輪 → 收操"
       : d.capacityDay
         ? "下午15:00｜熱身 → 200m 容量間歇 → 恢復 → 視體力做徒手核心 → 收操"
         : d.strengthProfile === "C" ? "下午15:00｜熱身 → 小欄架節奏 → 輕重量熱身 → 重量 C 兩循環 → 收操"
@@ -160,6 +166,29 @@ function render() {
       '</p><p class="note">尖銳疼痛、暈眩、跑姿或落地失控立即停止。疲勞明顯時減量，不補未完成組數。</p><label>課前狀態 ' +
       input("ready", "恢復感受／備註") +
       "</label></section>";
+    if (d.drills) {
+      h +=
+        '<section class="panel"><h2>跑跳技術</h2>' +
+        d.drills
+          .map(
+            (x, i) =>
+              '<div class="item"><h3>' +
+              esc(x[0]) +
+              "</h3><p>" +
+              esc(x[1]) +
+              "｜" +
+              esc(x[2]) +
+              "</p>" +
+              (d.run && d.drills ? '<button data-rest="'+[90,120][i]+'">趟間 '+["90 秒","2 分鐘"][i]+'</button>' : "") +
+              '<div class="record">' +
+              check("dd" + i) +
+              input("dr" + i, "完成趟數", "number") +
+              input("dn" + i, "動作品質") +
+              "</div></div>",
+          )
+          .join("") +
+        "</section>";
+    }
     if (d.run) {
       let r = d.run;
       h +=
@@ -224,27 +253,6 @@ function render() {
         }
       }
       h += publishedPanel(d.date) + "</section>";
-    }
-    if (d.drills) {
-      h +=
-        '<section class="panel"><h2>跑跳技術</h2>' +
-        d.drills
-          .map(
-            (x, i) =>
-              '<div class="item"><h3>' +
-              esc(x[0]) +
-              "</h3><p>" +
-              esc(x[1]) +
-              "｜" +
-              esc(x[2]) +
-              '</p><div class="record">' +
-              check("dd" + i) +
-              input("dr" + i, "完成趟數", "number") +
-              input("dn" + i, "動作品質") +
-              "</div></div>",
-          )
-          .join("") +
-        "</section>";
     }
     if (d.strength) {
       h +=
@@ -417,6 +425,7 @@ function enhance(d) {
   $("prev").disabled = d === days[0];
   $("next").disabled = d === days.at(-1);
   const sections = all(".panel", $("view"));
+  const runPanel = sections[d.drills ? 2 : 1];
   $("steps").replaceChildren();
   for (const s of sections) {
     const b = document.createElement("button");
@@ -476,7 +485,7 @@ function enhance(d) {
       guide.className = "circuit";
       guide.innerHTML =
         "<strong>" +
-        (d.day === "六" ? "抗伸展與轉體控制" : "抗伸展與側向穩定") +
+        (d.day === "六" || d.priorDrills ? "抗伸展與轉體控制" : "抗伸展與側向穩定") +
         "</strong><p>依序完成 " +
         d.strength.length +
         " 站，再做第 2 輪。站間可慢走換站，保留完整休息。若前一日疲勞未退，採用原量。腰背拱起或骨盆失穩就結束該組。</p>";
@@ -501,7 +510,7 @@ function enhance(d) {
         "</small>",
     );
     if (d.run)
-      all(".runrow", sections[1]).forEach(
+      all(".runrow", runPanel).forEach(
         (row, i) =>
           (row.querySelector("[type=checkbox]").ariaLabel =
             "完成第" +
@@ -535,7 +544,7 @@ function enhance(d) {
         : ["jog", "swing", "hip", "ankle", "skip"],
     );
     if (d.run)
-      clips(sections[1].querySelector("p"), [
+      clips(runPanel.querySelector("p"), d.run.cues || [
         d.run.dist === 100
           ? "returnRun"
           : d.run.shoe === "釘鞋"
@@ -558,7 +567,7 @@ function enhance(d) {
       const ids = strengthMoves(title);
       if ((d.capacityDay || d.strengthProfile) && ids[0] === "rdl") ids.push("slowRdl");
       clips(el.querySelector("p"), ids);
-      if (d.day === "三" && (i === 3 || i === 5)) {
+      if (d.day === "三" && !d.priorDrills && (i === 3 || i === 5)) {
         const alt = document.createElement("div");
         alt.innerHTML =
           "<p>" +
@@ -610,7 +619,7 @@ function enhance(d) {
           牆面肩胛伏地挺身: "10次",
           側棒式: "每側30秒",
           側棒式轉體: "每側8次",
-          死蟲式: d.day === "六" ? "每側10次" : "每側8次",
+          死蟲式: d.day === "六" || d.priorDrills ? "每側10次" : "每側8次",
         }[title];
         if (former)
           el.querySelector("h3").insertAdjacentHTML(
@@ -758,7 +767,7 @@ $("toggle").onclick = $("start").onclick = () => {
 };
 function dayTimer() {
   setTime(
-    current.run?.shoe === "釘鞋"
+    current.run && current.drills ? 90 : current.run?.shoe === "釘鞋"
       ? 360
       : current.capacityDay || current.run?.rest === "90秒"
         ? current.run?.repRestSeconds ?? 90

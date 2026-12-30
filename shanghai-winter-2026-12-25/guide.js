@@ -141,7 +141,7 @@
   $g("animeMoveDemo").onclose=()=>{demo.pause(true);demo.last=0;};
   function candidates(day,base){
     const el=base.find(e=>!e.checked);const k=el?.dataset.k||"";
-    if(/^rd\d+$/.test(k)&&day.run)return [day.run.dist===100?"returnRun":day.run.shoe==="釘鞋"?"sprint":"tempo"];
+    if(/^rd\d+$/.test(k)&&day.run)return day.run.cues || [day.run.dist===100?"returnRun":day.run.shoe==="釘鞋"?"sprint":"tempo"];
     if(/^dd\d+$/.test(k)&&day.drills)return [drills[day.drills[+k.slice(2)]?.[0]]].filter(Boolean);
     if(/^s\d+-\d+$/.test(k)&&day.strength){
       const i=+k.slice(1).split("-")[0];const ids=strengthMoves(day.strength[i]?.[0]||"");
@@ -203,9 +203,10 @@
     for(const day of days){
       if(day.level==="休息")continue;
       const m=[...morning(day.am),...((["一","五"].includes(day.day))?["jog","swing","pogo","skip","bound","straight","knees","switchRun","accel"]:["jog","swing","hip","ankle","skip"])];
-      if(day.run)m.push(day.run.dist===100?"returnRun":day.run.shoe==="釘鞋"?"sprint":"tempo");
+      if(day.run?.cues)m.push(...day.run.cues);
+      else if(day.run)m.push(day.run.dist===100?"returnRun":day.run.shoe==="釘鞋"?"sprint":"tempo");
       if(day.drills)m.push(...day.drills.map(d=>drills[d[0]]));
-      if(day.strength)day.strength.forEach((s,i)=>{const ids=strengthMoves(s[0]);m.push(...ids);if((day.capacityDay||day.strengthProfile)&&ids[0]==="rdl")m.push("slowRdl");if(day.day==="三"&&(i===3||i===5))m.push(i===3?"sideToss":"suitcase");});
+      if(day.strength)day.strength.forEach((s,i)=>{const ids=strengthMoves(s[0]);m.push(...ids);if((day.capacityDay||day.strengthProfile)&&ids[0]==="rdl")m.push("slowRdl");if(day.day==="三"&&!day.priorDrills&&(i===3||i===5))m.push(i===3?"sideToss":"suitcase");});
       const newly=[...new Set(m.filter(id=>id&&moves[id]&&!seen.has(id)))];
       newly.forEach(id=>seen.add(id));if(newly.length)result.push({day,ids:newly});
     }
