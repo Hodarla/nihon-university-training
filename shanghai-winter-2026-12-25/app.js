@@ -215,6 +215,10 @@ function render() {
         ? '<p class="note">實跑秒數會自動公開至 GitHub。RPE、勾選及備註只存私人日誌。</p>'
         : '<p class="note"><a href="'+privateURL+'#'+d.date+'">登入填寫並自動公開秒數 →</a>　下方輸入只存本機，公開實跑成績列在各組下方。</p>';
       const groupRest = r.groupRestMinutes ?? 5, repRest = r.repRestSeconds ?? 90;
+      if (r.repTargets) {
+        h += `<div class="clips"><button data-rest="${repRest}">趟間倒數 · ${repRest / 60} 分鐘</button></div>`;
+        h += '<details class="note"><summary>配速怎麼估算？</summary><p>以 <a href="https://www.worldathletics.org/en/athletes/pei-hsuan-lin-15047616" target="_blank" rel="noopener noreferrer">200m 合法風速最佳 26.16 秒</a> 的平均速度取 80%，換算 120m 約 19.62 秒。12/25 的 100m 平均 16.75 秒，12/28 的 200m 平均 35.97 秒。距離、起跑和訓練量不同，今天以抬腿節奏和跑姿為先。</p></details>';
+      }
       if (d.capacityDay) {
         h +=
           `<div class="clips"><button data-rest="${repRest}">趟間 ${repRest} 秒</button><button data-rest="${groupRest * 60}">組間 ${groupRest} 分鐘</button></div>`;
@@ -238,6 +242,7 @@ function render() {
             "m</small></p>";
         for (let j = 0; j < r.reps; j++) {
           let i = g * r.reps + j;
+          if (r.repTargets) h += `<small class="repTarget" style="display:block;margin-top:12px;color:#16645e;font-weight:700">第 ${i+1} 趟 · 目標 ${esc(r.repTargets[i])} 秒${i+1<r.repTargets.length ? "　過線後休 "+repRest/60+" 分鐘" : "　跑完換回訓練鞋"}</small>`;
           h +=
             '<div class="runrow"><b>' +
             (j + 1) +
@@ -741,7 +746,7 @@ function setTime(n) {
   );
   tick();
 }
-for (const n of [20, 30, 35, 45, 60, 78, 90, 120, 180, 300, 360, 480]) {
+for (const n of [20, 30, 35, 45, 60, 78, 90, 120, 180, 240, 300, 360, 480]) {
   let b = document.createElement("button");
   b.textContent = n < 100 ? n + " 秒" : n / 60 + " 分";
   b.dataset.time = n;
@@ -754,7 +759,7 @@ $("clock").onclick = () => {
   $("hint").textContent =
     current.level === "休息"
       ? "今天完全休息。"
-      : (current.run?.rest || current.drills.map((x) => x[1]).join("、")) +
+      : (current.run?.repTargets ? "三步跑休 90 秒、兩步跳休 2 分鐘、120m 趟間休 4 分鐘" : current.run?.rest || current.drills.map((x) => x[1]).join("、")) +
         "。" +
         current.strNote;
   $("timer").showModal();
@@ -767,7 +772,7 @@ $("toggle").onclick = $("start").onclick = () => {
 };
 function dayTimer() {
   setTime(
-    current.run && current.drills ? 90 : current.run?.shoe === "釘鞋"
+    current.run?.repTargets ? current.run.repRestSeconds : current.run?.shoe === "釘鞋"
       ? 360
       : current.capacityDay || current.run?.rest === "90秒"
         ? current.run?.repRestSeconds ?? 90
