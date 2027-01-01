@@ -148,6 +148,7 @@ function render() {
     "</p><p>" +
     (d.level === "休息"
       ? "今日不補課、不追加高強度。"
+      : d.pm ? esc(d.pm)
       : d.run && d.drills ? "下午15:00｜熱身 → 小欄架 → 釘鞋 120m × 4 → 全身核心兩輪 → 收操"
       : d.capacityDay
         ? "下午15:00｜熱身 → 200m 容量間歇 → 恢復 → 視體力做徒手核心 → 收操"
@@ -490,7 +491,7 @@ function enhance(d) {
       guide.className = "circuit";
       guide.innerHTML =
         "<strong>" +
-        (d.day === "六" || d.priorDrills ? "抗伸展與轉體控制" : "抗伸展與側向穩定") +
+        (d.day === "六" || d.priorDrills || d.strengthRevision === "swap0101" ? "抗伸展與轉體控制" : "抗伸展與側向穩定") +
         "</strong><p>依序完成 " +
         d.strength.length +
         " 站，再做第 2 輪。站間可慢走換站，保留完整休息。若前一日疲勞未退，採用原量。腰背拱起或骨盆失穩就結束該組。</p>";
@@ -624,7 +625,7 @@ function enhance(d) {
           牆面肩胛伏地挺身: "10次",
           側棒式: "每側30秒",
           側棒式轉體: "每側8次",
-          死蟲式: d.day === "六" || d.priorDrills ? "每側10次" : "每側8次",
+          死蟲式: d.day === "六" || d.priorDrills || d.strengthRevision === "swap0101" ? "每側10次" : "每側8次",
         }[title];
         if (former)
           el.querySelector("h3").insertAdjacentHTML(
