@@ -80,8 +80,8 @@ function publishedPanel(selected) {
     const count=allTimes.filter(Number.isFinite).length;
     if(!count)return "";
     const prior=previous[day.distance];
-    previous[day.distance]={date,times:allTimes};
-    const pairs=prior?allTimes.map((n,i)=>[n,prior.times[i]]).filter(pair=>pair.every(Number.isFinite)):[];
+    previous[day.distance]={date,groups:day.groups};
+    const pairs=prior?Object.entries(day.groups).flatMap(([set,ts])=>ts.map((n,i)=>[n,prior.groups[set]?.[i]])).filter(pair=>pair.every(Number.isFinite)):[];
     const diff=pairs.length ? pairs.reduce((sum,[n,old])=>sum+old-n,0)/pairs.length : 0;
     const comparison=pairs.length ? `<p>與 ${prior.date.slice(5).replace("-","/")} 同距離前後對應的 ${pairs.length} 趟相比，平均${Math.abs(diff)<0.005?"持平":(diff>0?"快 ":"慢 ")+Math.abs(diff).toFixed(2)+" 秒"}。請一併考量休息時間和課表目的。</p>` : "";
     const groups=Object.entries(day.groups).map(([group,times])=>
@@ -95,7 +95,7 @@ function publishedPanel(selected) {
 
 let refreshing=false, retryTimer, pendingPublish=false;
 const latestCsv="https://raw.githubusercontent.com/Hodarla/nihon-university-training/main/shanghai-winter-2026-12-25/results.csv";
-function parseResults(csv){
+function parseResults(csv,sparse=false){
   const lines=csv.trim().split(/\r?\n/);
   if(lines.shift()!=="日期,距離（公尺）,組,趟,秒數")throw Error();
   const result={};
@@ -105,11 +105,36 @@ function parseResults(csv){
     if(!run||rest.length||+m!==run.dist||!Number.isInteger(+g)||+g<1||+g>run.sets||!Number.isInteger(+i)||+i<1||+i>run.reps||!(t===""||/^\d{1,3}\.\d{2}$/.test(t)&&+t>0))throw Error();
     const day=result[date]??={distance:+m,groups:{}};
     const group=day.groups[+g]??=[];
+    if(sparse){
+      if(t===""||group[+i-1]!=null)throw Error();
+      while(group.length<run.reps)group.push(null);
+      group[+i-1]=+t;continue;
+    }
     if(group.length!==+i-1)throw Error();
     group.push(t===""?null:+t);
   }
-  if(!result["2026-12-24"]||!result["2026-12-25"]||!result["2026-12-28"])throw Error();
+  if(!sparse)if(!result["2026-12-24"]||!result["2026-12-25"]||!result["2026-12-28"])throw Error();
   return Object.fromEntries(Object.entries(result).sort(([a],[b])=>a.localeCompare(b)));
+}
+let phoneCache;
+function combineSplits(base,phone){
+  let conflict=false;
+  for(const [date,data] of Object.entries(phone)){
+    const day=base[date]??={distance:data.distance,groups:{}};
+    for(const [set,splits] of Object.entries(data.groups)){
+      const group=day.groups[set]??=[];
+      splits.forEach((t,i)=>{
+        if(group[i]!=null&&t!=null&&group[i]!==t)conflict=true;
+        group[i]??=t;
+      });
+    }
+  }
+  const next=Object.fromEntries(Object.entries(base).sort(([a],[b])=>a.localeCompare(b)));
+  const lines=["日期,距離（公尺）,組,趟,秒數"];
+  for(const [date,data] of Object.entries(next))
+    for(const [set,splits] of Object.entries(data.groups))
+      splits.forEach((t,i)=>lines.push([date,data.distance,set,i+1,t==null?"":t.toFixed(2)].join(",")));
+  return {next,conflict,csv:lines.join("\n")+"\n"};
 }
 async function refreshResults(){
   if(refreshing||document.hidden)return;
@@ -124,6 +149,18 @@ async function refreshResults(){
       }catch{}
     }
     if(!next)throw Error();
+    let fresh=false;
+    for(const url of [latestCsv.replace("/results.csv","/timer-results.csv"),"timer-results.csv"]){
+      try{
+        const r=await fetch(url+"?t="+Math.floor(Date.now()/15000),{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(7000)});
+        if(!r.ok)continue;
+        phoneCache=parseResults(await r.text(),true);fresh=true;break;
+      }catch{}
+    }
+    const merged=combineSplits(next,phoneCache||{});
+    next=merged.next;csv=merged.csv;
+    if(!fresh)source+=" · 手機成績未更新";
+    if(merged.conflict)source+=" · 同趟不同秒數，保留原課表紀錄";
     if(liveDownload==="results.csv"||JSON.stringify(next)!==JSON.stringify(publishedRuns)){
       publishedRuns=next;
       if(liveDownload.startsWith("blob:"))URL.revokeObjectURL(liveDownload);
